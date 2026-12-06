@@ -1,0 +1,11 @@
+node_modules/
+dist/
+target/
+.idea/
+*.iml
+.vscode/
+.DS_Store
+__MACOSX/
+*.log
+.env.local
+.env.*.local
