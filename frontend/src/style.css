@@ -1,0 +1,120 @@
+/* 全局样式 */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  background-color: #f5f5f5;
+}
+
+.hold-transition {
+  transition: all 0.3s ease;
+}
+
+/* 内容头部 */
+.content-header {
+  padding: 20px;
+  background-color: #fff;
+  border-bottom: 1px solid #e4e7ed;
+  margin-bottom: 20px;
+}
+
+.content-header h1 {
+  font-size: 24px;
+  font-weight: 500;
+  color: #303133;
+  margin: 0;
+}
+
+/* 应用容器 */
+.app-container {
+  padding: 0 20px;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+.box {
+  background-color: #fff;
+  border-radius: 4px;
+  padding: 20px;
+  box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.1);
+}
+
+/* 筛选容器 */
+.filter-container {
+  margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.filter-item {
+  margin-right: 10px;
+}
+
+.dalfBut {
+  margin-right: 10px;
+}
+
+.butT {
+  margin-left: auto;
+}
+
+/* 表格样式 */
+.el-table {
+  margin-bottom: 20px;
+}
+
+/* 分页容器 */
+.pagination-container {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 20px;
+}
+
+.pagiantion {
+  text-align: right;
+}
+
+/* 对话框样式 */
+.dialog-footer {
+  text-align: right;
+}
+
+.dialog-footer .el-button {
+  margin-left: 10px;
+}
+
+/* 表单样式 */
+.el-form-item {
+  margin-bottom: 22px;
+}
+
+/* 响应式设计 */
+@media (max-width: 768px) {
+  .app-container {
+    padding: 0 10px;
+  }
+
+  .filter-container {
+    flex-wrap: wrap;
+  }
+
+  .butT {
+    margin-left: 0;
+    width: 100%;
+    margin-top: 10px;
+  }
+
+  .content-header {
+    padding: 15px;
+  }
+
+  .content-header h1 {
+    font-size: 20px;
+  }
+}
+
