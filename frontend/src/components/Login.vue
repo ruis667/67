@@ -1,183 +1,115 @@
 <template>
-  <div class="login-container">
-    <div class="login-box">
-      <h2 class="login-title">用户登录</h2>
-      <el-form
-        ref="loginFormRef"
-        :model="loginForm"
-        :rules="loginRules"
-        label-width="80px"
-        class="login-form"
-      >
-        <el-form-item label="用户名" prop="username">
-          <el-input
-            v-model="loginForm.username"
-            placeholder="请输入用户名"
-            clearable
-            @keyup.enter="handleLogin"
-          />
+  <div class="auth-page">
+    <div class="auth-card">
+      <h2 class="auth-title">食堂点单系统</h2>
+      <p class="auth-sub">登录后开始点餐</p>
+
+      <el-form ref="formRef" :model="form" :rules="rules" label-width="0" @keyup.enter="submit">
+        <el-form-item prop="username">
+          <el-input v-model="form.username" placeholder="用户名" size="large" :prefix-icon="User" />
         </el-form-item>
-        <el-form-item label="密码" prop="password">
-          <el-input
-            v-model="loginForm.password"
-            type="password"
-            placeholder="请输入密码"
-            show-password
-            clearable
-            @keyup.enter="handleLogin"
-          />
+        <el-form-item prop="password">
+          <el-input v-model="form.password" type="password" placeholder="密码" size="large"
+                    show-password :prefix-icon="Lock" />
         </el-form-item>
-        <el-form-item>
-          <el-button
-            type="primary"
-            :loading="loading"
-            @click="handleLogin"
-            class="login-button"
-          >
-            登录
-          </el-button>
-        </el-form-item>
-        <el-form-item>
-          <div class="register-link">
-            <span>还没有账号？</span>
-            <el-link type="primary" @click="goToRegister">立即注册</el-link>
-          </div>
-        </el-form-item>
+        <el-button type="primary" size="large" class="auth-btn" :loading="loading" @click="submit">
+          登 录
+        </el-button>
       </el-form>
+
+      <div class="auth-footer">
+        <span>还没有账号？</span>
+        <el-link type="primary" @click="$emit('to-register')">立即注册</el-link>
+      </div>
+
+      <div class="auth-tip">
+        演示账号：admin / canteen / customer，密码都是 123456
+      </div>
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, reactive } from 'vue'
+import { reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
+import { User, Lock } from '@element-plus/icons-vue'
 import { login } from '../api/auth'
 
-// 表单引用
-const loginFormRef = ref(null)
+const emit = defineEmits(['success', 'to-register'])
+
+const formRef = ref(null)
 const loading = ref(false)
+const form = reactive({ username: '', password: '' })
 
-// 登录表单数据
-const loginForm = reactive({
-  username: '',
-  password: ''
-})
-
-// 表单验证规则
-const loginRules = {
-  username: [
-    { required: true, message: '请输入用户名', trigger: 'blur' }
-  ],
-  password: [
-    { required: true, message: '请输入密码', trigger: 'blur' },
-    { min: 6, message: '密码长度不能少于6位', trigger: 'blur' }
-  ]
+const rules = {
+  username: [{ required: true, message: '请输入用户名', trigger: 'blur' }],
+  password: [{ required: true, message: '请输入密码', trigger: 'blur' }]
 }
 
-// 处理登录
-const handleLogin = async () => {
-  if (!loginFormRef.value) return
-
+const submit = async () => {
+  if (!formRef.value) return
   try {
-    // 表单验证
-    await loginFormRef.value.validate()
-    
-    loading.value = true
-    
-    // 发送登录请求
-    const response = await login(loginForm.username, loginForm.password)
-    
-    // 检查响应数据
-    if (response.data) {
-      // JWT 认证：api/auth.js 的 login() 已经把后端返回的 token 存进 localStorage，
-      // 之后 http.js 的请求拦截器会自动加上 Authorization: Bearer <token>
-      ElMessage.success('登录成功')
-      
-      // 登录成功后的操作，比如跳转到主页
-      // 这里可以根据实际需求进行路由跳转
-      // 例如：router.push('/') 或 window.location.href = '/'
-      
-      // 触发自定义事件，通知父组件登录成功
-      window.dispatchEvent(new CustomEvent('login-success'))
-    } else {
-      ElMessage.error('登录失败：服务器响应异常')
-    }
+    await formRef.value.validate()
+  } catch (e) {
+    return
+  }
+  loading.value = true
+  try {
+    const data = await login(form.username, form.password)
+    ElMessage.success(`欢迎回来，${data.nickname || data.username}`)
+    emit('success', data)
   } catch (error) {
-    console.error('登录错误:', error)
-    if (error.response) {
-      // 服务器返回了错误响应
-      const message = error.response.data?.message || error.response.data?.msg || '登录失败'
-      ElMessage.error(message)
-    } else if (error.request) {
-      // 请求已发出但没有收到响应
-      ElMessage.error('网络错误，请检查后端服务是否启动')
-    } else {
-      // 其他错误
-      ElMessage.error('登录失败：' + (error.message || '未知错误'))
-    }
+    const msg = error.response?.data?.message || error.message || '登录失败'
+    ElMessage.error(msg)
   } finally {
     loading.value = false
   }
 }
-
-// 跳转到注册页面
-const goToRegister = () => {
-  // 触发自定义事件，通知父组件切换到注册页面
-  window.dispatchEvent(new CustomEvent('switch-to-register'))
-}
 </script>
 
 <style scoped>
-.login-container {
-  display: flex;
-  justify-content: center;
-  align-items: center;
+.auth-page {
   min-height: 100vh;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #ff9a44 0%, #fc6076 100%);
 }
-
-.login-box {
-  width: 400px;
-  padding: 40px;
-  background-color: #fff;
-  border-radius: 8px;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+.auth-card {
+  width: 380px;
+  background: #fff;
+  border-radius: 14px;
+  padding: 36px 32px 24px;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.18);
 }
-
-.login-title {
+.auth-title {
+  margin: 0;
   text-align: center;
-  margin-bottom: 30px;
-  font-size: 28px;
-  font-weight: 500;
+  font-size: 24px;
   color: #303133;
 }
-
-.login-form {
-  margin-top: 20px;
+.auth-sub {
+  margin: 6px 0 26px;
+  text-align: center;
+  color: #909399;
+  font-size: 13px;
 }
-
-.login-button {
+.auth-btn {
   width: 100%;
-  margin-top: 10px;
+  margin-top: 6px;
 }
-
-.register-link {
-  width: 100%;
+.auth-footer {
+  margin-top: 18px;
   text-align: center;
   font-size: 14px;
   color: #606266;
 }
-
-.register-link span {
-  margin-right: 8px;
-}
-
-:deep(.el-form-item__label) {
-  font-weight: 500;
-}
-
-:deep(.el-input__wrapper) {
-  border-radius: 4px;
+.auth-tip {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px dashed #ebeef5;
+  font-size: 12px;
+  color: #b1b3b8;
+  text-align: center;
 }
 </style>
-

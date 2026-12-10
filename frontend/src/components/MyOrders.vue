@@ -1,0 +1,139 @@
+<template>
+  <el-card shadow="never">
+    <div class="toolbar">
+      <el-select v-model="query.status" placeholder="全部状态" clearable style="width: 140px">
+        <el-option v-for="(v, k) in ORDER_STATUS" :key="k" :label="v.text" :value="k" />
+      </el-select>
+      <el-input v-model="query.keyword" placeholder="搜索订单号 / 备注" clearable style="width: 220px"
+                @keyup.enter="load" />
+      <el-button type="primary" @click="load">查询</el-button>
+      <el-button @click="reset">重置</el-button>
+    </div>
+
+    <el-table :data="orders" v-loading="loading" stripe>
+      <el-table-column type="expand">
+        <template #default="{ row }">
+          <div class="detail">
+            <el-table :data="row.items" size="small" border>
+              <el-table-column prop="dishName" label="菜品" />
+              <el-table-column prop="price" label="单价" width="100">
+                <template #default="{ row: it }">￥{{ Number(it.price).toFixed(2) }}</template>
+              </el-table-column>
+              <el-table-column prop="quantity" label="数量" width="80" />
+              <el-table-column label="小计" width="100">
+                <template #default="{ row: it }">￥{{ Number(it.subtotal).toFixed(2) }}</template>
+              </el-table-column>
+            </el-table>
+            <div class="detail-line" v-if="row.remark">备注：{{ row.remark }}</div>
+            <div class="detail-line reject" v-if="row.rejectReason">驳回原因：{{ row.rejectReason }}</div>
+          </div>
+        </template>
+      </el-table-column>
+      <el-table-column prop="orderNo" label="订单号" min-width="180" />
+      <el-table-column label="内容" min-width="200">
+        <template #default="{ row }">
+          {{ row.items.map((i) => `${i.dishName}×${i.quantity}`).join('、') }}
+        </template>
+      </el-table-column>
+      <el-table-column label="金额" width="100">
+        <template #default="{ row }">￥{{ Number(row.totalAmount).toFixed(2) }}</template>
+      </el-table-column>
+      <el-table-column label="状态" width="100">
+        <template #default="{ row }">
+          <el-tag :type="statusType(row.status)" size="small">{{ statusText(row.status) }}</el-tag>
+        </template>
+      </el-table-column>
+      <el-table-column prop="createdAt" label="下单时间" width="170" />
+      <el-table-column label="操作" width="110" fixed="right">
+        <template #default="{ row }">
+          <el-button v-if="row.status === 'PENDING'" size="small" type="danger" plain
+                     @click="cancel(row)">取消</el-button>
+          <span v-else class="muted">—</span>
+        </template>
+      </el-table-column>
+    </el-table>
+
+    <el-pagination class="pager" layout="total, prev, pager, next" :total="total"
+                   :page-size="query.size" :current-page="query.page" @current-change="onPageChange" />
+  </el-card>
+</template>
+
+<script setup>
+import { onMounted, reactive, ref } from 'vue'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import { pageMyOrders, cancelOrder } from '../api/canteen'
+import { ORDER_STATUS, statusText, statusType } from '../constants'
+
+const query = reactive({ status: '', keyword: '', page: 1, size: 5 })
+const orders = ref([])
+const total = ref(0)
+const loading = ref(false)
+
+const load = async () => {
+  loading.value = true
+  try {
+    const { data } = await pageMyOrders(query)
+    orders.value = data.items
+    total.value = data.total
+  } finally {
+    loading.value = false
+  }
+}
+
+const onPageChange = (p) => {
+  query.page = p
+  load()
+}
+
+const reset = () => {
+  query.status = ''
+  query.keyword = ''
+  query.page = 1
+  load()
+}
+
+const cancel = async (row) => {
+  try {
+    await ElMessageBox.confirm(`确定取消订单 ${row.orderNo} 吗？`, '取消订单', { type: 'warning' })
+  } catch (e) {
+    return
+  }
+  try {
+    await cancelOrder(row.id)
+    ElMessage.success('已取消')
+    load()
+  } catch (error) {
+    ElMessage.error(error.response?.data?.message || '取消失败')
+  }
+}
+
+onMounted(load)
+</script>
+
+<style scoped>
+.toolbar {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+.pager {
+  margin-top: 14px;
+  justify-content: flex-end;
+}
+.detail {
+  padding: 8px 24px;
+  background: #fafafa;
+}
+.detail-line {
+  margin-top: 8px;
+  font-size: 13px;
+  color: #606266;
+}
+.reject {
+  color: #f56c6c;
+}
+.muted {
+  color: #c0c4cc;
+}
+</style>
