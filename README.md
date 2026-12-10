@@ -1,96 +1,305 @@
-# 图书管理系统 · 前后端作业
+# 食堂点单系统（Vue 3 + Spring Boot 3 + Spring Security + JWT）
 
-Vue 3 + Element Plus（前端） / Spring Boot 3 + Spring Security + JWT（后端）。
+> 课程作业 · 前后端分离 · RBAC 权限管理
 
-## 三次提交计划
+## 一、组名与分工
 
-| 版本 | 内容 | 状态 |
-|---|---|---|
-| **v1 初版** | 后端练习 1～8（BCrypt / 注册 / UserDetails / 过滤器链 / 登录 / JWT / JWT 过滤器 / 当前用户）全部完成；前端从 Session 认证改造为 JWT 认证；33 个后端测试全绿 | ✅ 本次提交 |
-| v2 | 图书列表真正分页、搜索防抖；新增管理员角色（ROLE_ADMIN 才能新建图书）；统一错误提示 | 待做 |
-| v3 | 完善文档与接口说明、补充 Postman 用例、CI 与部署说明 | 待做 |
+| 项目 | 内容 |
+| --- | --- |
+| 组名 | `____`（请填写） |
+| 题目 | 食堂点单系统 |
+| 成员 | `____`（姓名 + 学号） |
 
-## 目录结构
+| 成员 | 负责模块 | 具体工作 |
+| --- | --- | --- |
+| `____` | 后端 · 认证与安全 | Spring Security 配置、JWT 签发/校验/注销黑名单、BCrypt、异常处理 |
+| `____` | 后端 · 业务 | 菜品/订单 DAO 与 Service、订单状态机、分页搜索、RBAC 权限矩阵 |
+| `____` | 前端 | Vue 3 + Element Plus 页面、axios 拦截器、按权限渲染菜单、购物车与订单操作 |
+| `____` | 测试与文档 | 44 个后端测试、JaCoCo 覆盖率、README / 演示脚本 |
 
+> 分工表按评分要求与「演示顺序」一致：先讲架构与 RBAC，再演示认证、权限、业务、测试。
+
+## 二、题目解决什么问题、给谁用
+
+食堂高峰期排队点餐效率低、口头报菜容易出错、档口不知道哪些菜快没了。
+本系统把「看菜单 → 下单 → 食堂接单 → 出餐 / 驳回」搬到线上：
+
+- **学生**：手机上看今日菜单、搜索菜品、加入购物车下单、看订单状态、取消待接单的订单；
+- **食堂员工**：看到全部订单，接单、出餐完成、或填原因驳回（售罄）；
+- **管理员**：管理菜品（增删改、上下架）、管理用户角色（RBAC）。
+
+### 系统角色（3 个）
+
+| 角色 | 代码 | 说明 |
+| --- | --- | --- |
+| 学生 | `CUSTOMER` | 注册后的默认角色，只能下单、看/取消自己的订单 |
+| 食堂员工 | `CANTEEN` | 看全部订单、接单、出餐、驳回 |
+| 管理员 | `ADMIN` | 菜品管理 + 用户角色管理 + 订单管理 |
+
+演示账号（应用启动时自动创建，密码都是 `123456`）：
+
+| 账号 | 角色 |
+| --- | --- |
+| `customer` | CUSTOMER |
+| `canteen` | CANTEEN |
+| `admin` | ADMIN |
+
+## 三、技术栈
+
+| 层 | 技术 |
+| --- | --- |
+| 前端 | Vue 3（Composition API）+ Element Plus + Axios + Vite |
+| 后端 | Spring Boot 3.5、Spring Security 6.5、Spring JDBC（JdbcTemplate） |
+| 认证 | JWT（jjwt 0.12.3，HS512）+ BCrypt 密码加密 + 注销黑名单 |
+| 数据库 | MySQL 5.7（utf8mb4） |
+| 测试 | JUnit 5 + MockMvc（44 个用例）+ JaCoCo 覆盖率 |
+
+## 四、系统架构图
+
+```mermaid
+flowchart LR
+    subgraph Browser["浏览器（Vue 3 + Element Plus）"]
+        UI[页面：点餐 / 我的订单 / 订单管理 / 菜品管理 / 用户管理]
+        AX[axios 实例<br/>请求自动带 Authorization: Bearer token<br/>401 → 清 token 回登录页]
+        UI --> AX
+    end
+
+    subgraph Server["Spring Boot 3（/restCase2）"]
+        F[JwtAuthenticationFilter<br/>解析 token → 查黑名单 → 加载用户权限]
+        S[SecurityFilterChain<br/>/auth/register、/auth/login 放行<br/>其余需登录]
+        C[Controller<br/>@PreAuthorize 权限校验]
+        SV[Service<br/>业务校验 + 订单状态机]
+        D[DAO<br/>JdbcTemplate]
+        F --> S --> C --> SV --> D
+    end
+
+    DB[(MySQL<br/>users / dishes / orders / order_items)]
+    AX -- HTTPS --> F
+    D --> DB
 ```
-session-hw/
-├── backend/                 # Spring Boot 3.5.8 + Spring Security + JWT（jjwt 0.12.3）
-│   ├── src/main/java/org/example/
-│   │   ├── config/          # SecurityConfig / CustomUserDetailsService / JwtAuthenticationFilter
-│   │   ├── controller/      # AuthController（注册/登录/当前用户）、BookController（CRUD）
-│   │   ├── service/         # UserService、BookService
-│   │   ├── dao/             # JdbcTemplate 实现
-│   │   └── util/JwtUtil.java
-│   ├── src/main/resources/  # application.properties、schema.sql
-│   └── src/test/java/org/example/exercise/   # 练习 1～8 的测试（共 33 个用例）
-└── frontend/                # Vue 3 + Element Plus + Vite
-    └── src/
-        ├── api/             # http.js（axios 实例 + JWT 拦截器）、auth.js、books.js
-        └── components/      # Login.vue、Register.vue
+
+### 后端分层
+
+| 层 | 包 | 职责 |
+| --- | --- | --- |
+| 接入/安全 | `config` | SecurityFilterChain、JWT 过滤器、UserDetailsService、演示数据初始化 |
+| 控制层 | `controller` | 路由、参数接收、`@PreAuthorize` 权限声明 |
+| 业务层 | `service` | 参数校验、业务规则、订单状态机、事务 |
+| 数据层 | `dao` | JdbcTemplate 拼接参数化 SQL、分页、行mapper |
+| 领域/DTO | `domain`、`dto` | 实体、分页结果、下单请求 |
+| 横切 | `security`、`exception` | RBAC 矩阵、当前用户、token 黑名单、统一异常处理 |
+
+## 五、ER 图
+
+```mermaid
+erDiagram
+    USERS ||--o{ ORDERS : "下单"
+    ORDERS ||--|{ ORDER_ITEMS : "包含"
+    DISHES ||--o{ ORDER_ITEMS : "被点"
+
+    USERS {
+        int id PK
+        varchar username UK
+        varchar password "BCrypt 密文"
+        varchar nickname
+        varchar role "CUSTOMER/CANTEEN/ADMIN"
+        timestamp created_at
+    }
+    DISHES {
+        int id PK
+        varchar name
+        varchar category
+        decimal price
+        varchar description
+        varchar status "ON_SALE/OFF_SALE"
+    }
+    ORDERS {
+        int id PK
+        varchar order_no UK
+        int user_id FK
+        varchar status "PENDING/ACCEPTED/COMPLETED/REJECTED/CANCELLED"
+        decimal total_amount
+        varchar remark
+        varchar reject_reason
+        timestamp created_at
+    }
+    ORDER_ITEMS {
+        int id PK
+        int order_id FK
+        int dish_id
+        varchar dish_name "下单时快照"
+        decimal price "下单时快照"
+        int quantity
+    }
 ```
 
-## 功能
+> 明细表故意保存了 `dish_name` / `price` 快照：菜品改价或删除，历史订单金额不受影响。
 
-- 注册：密码用 BCrypt 加密后入库（数据库里看不到明文）
-- 登录：校验用户名密码，成功后返回 JWT（有效期 24 小时）
-- 鉴权：所有 `/books` 接口必须带 `Authorization: Bearer <token>`，否则 401
-- 图书：列表 / 按名称模糊搜索 / 新增 / 编辑 / 删除
-- 前端：token 存 localStorage，刷新页面自动校验（`/auth/current`），过期自动回登录页
+## 六、RBAC 设计
 
-## 环境要求
+### 角色 × 权限矩阵
 
-- JDK 17
-- Maven 3.9+
-- Node.js 18+
-- MySQL 5.7+（本次在 MySQL 5.7.44 上验证）
+| 权限 | 说明 | CUSTOMER | CANTEEN | ADMIN |
+| --- | --- | :---: | :---: | :---: |
+| `dish:read` | 查看菜单/菜品 | ✅ | ✅ | ✅ |
+| `dish:create` | 新增菜品 | ❌ | ❌ | ✅ |
+| `dish:update` | 修改/上下架菜品 | ❌ | ❌ | ✅ |
+| `dish:delete` | 删除菜品 | ❌ | ❌ | ✅ |
+| `order:create` | 下单 | ✅ | ❌ | ❌ |
+| `order:read:self` | 查看自己的订单 | ✅ | ❌ | ❌ |
+| `order:read:all` | 查看全部订单 | ❌ | ✅ | ✅ |
+| `order:accept` | 接单 | ❌ | ✅ | ✅ |
+| `order:complete` | 出餐完成 | ❌ | ✅ | ✅ |
+| `order:reject` | 驳回订单 | ❌ | ✅ | ✅ |
+| `order:cancel` | 取消自己的待接单订单 | ✅ | ❌ | ❌ |
+| `user:read` | 查看用户列表 | ❌ | ❌ | ✅ |
+| `user:role` | 修改用户角色 | ❌ | ❌ | ✅ |
 
-## 后端启动
+矩阵是**代码里的唯一事实来源**：`security/RolePermissions.java`（README 和 `/users/roles` 接口都读它，不会两处不一致）。
+
+### 权限在哪里校验（三层）
+
+1. **URL 级**：`SecurityConfig` —— 只放行 `/auth/register`、`/auth/login`，其余未登录直接 401；
+2. **方法级**：Controller 上的 `@PreAuthorize("hasAuthority('…')")` —— 角色没有该权限 → 403；
+3. **数据级**：Service 里的归属校验 —— 例如学生 A 想看/取消学生 B 的订单，即使 URL 校验通过也会 403。
+
+> 认证失败 401、授权不足 403、状态冲突 409、非法输入 400，全部由 `GlobalExceptionHandler` 统一成 `{success:false,message}`。
+
+### 「管理员改角色即时生效」怎么做到的
+
+- JWT 里只放用户名（`sub`）和角色（只给前端展示用）；
+- `JwtAuthenticationFilter` **每个请求**都重新 `loadUserByUsername`，按数据库里的最新 `role` 从矩阵算出权限；
+- 所以管理员改完角色，对方**不重新登录**，下一次请求就按新权限执行。
+
+## 七、核心业务流程（订单状态机）
+
+```mermaid
+stateDiagram-v2
+    [*] --> PENDING: 学生下单
+    PENDING --> ACCEPTED: 食堂接单
+    PENDING --> REJECTED: 食堂驳回（必填原因）
+    PENDING --> CANCELLED: 学生取消
+    ACCEPTED --> COMPLETED: 食堂出餐完成
+    COMPLETED --> [*]
+    REJECTED --> [*]
+    CANCELLED --> [*]
+```
+
+非法跳转（如「待接单」直接完成、把已完成单再驳回）统一返回 **409 Conflict**；
+并且更新语句带 `WHERE status = ?` 条件，防止两个食堂员工同时操作同一单。
+
+## 八、接口一览
+
+> 基础路径 `http://localhost:8080/restCase2`，除注册/登录外都要带 `Authorization: Bearer <token>`。
+
+| 方法 | 路径 | 权限 | 说明 |
+| --- | --- | --- | --- |
+| POST | `/auth/register` | 公开 | 注册（只能注册成 CUSTOMER） |
+| POST | `/auth/login` | 公开 | 登录，返回 token + role + permissions |
+| POST | `/auth/logout` | 登录 | 注销（当前 token 进黑名单，之后 401） |
+| GET | `/auth/current` | 登录 | 当前用户、角色、权限 |
+| GET | `/dishes?keyword=&category=&page=&size=&onSaleOnly=` | `dish:read` | 菜品分页 + 搜索 |
+| GET | `/dishes/{id}` | `dish:read` | 菜品详情 |
+| POST | `/dishes` | `dish:create` | 新增菜品 |
+| PUT | `/dishes/{id}` | `dish:update` | 修改 / 上下架 |
+| DELETE | `/dishes/{id}` | `dish:delete` | 删除菜品 |
+| POST | `/orders` | `order:create` | 下单（金额由后端按数据库价格计算） |
+| GET | `/orders/my?status=&keyword=&page=&size=` | `order:read:self` | 我的订单 |
+| GET | `/orders?status=&keyword=&page=&size=` | `order:read:all` | 全部订单 |
+| GET | `/orders/{id}` | 本人或 `order:read:all` | 订单详情（看别人的 → 403） |
+| POST | `/orders/{id}/accept` | `order:accept` | 接单 |
+| POST | `/orders/{id}/complete` | `order:complete` | 出餐完成 |
+| POST | `/orders/{id}/reject` | `order:reject` | 驳回，body `{"reason":"…"}` |
+| POST | `/orders/{id}/cancel` | `order:cancel` | 取消（只能取消自己的待接单） |
+| GET | `/users?keyword=&role=&page=&size=` | `user:read` | 用户分页 |
+| PUT | `/users/{id}/role` | `user:role` | 改角色，body `{"role":"CANTEEN"}` |
+| GET | `/users/roles` | `user:read` | 角色 × 权限矩阵（给前端/演示用） |
+
+## 九、运行步骤
+
+### 1. 数据库
 
 ```bash
-# 1. 建库
 mysql -uroot -p -e "CREATE DATABASE IF NOT EXISTS springtest DEFAULT CHARACTER SET utf8mb4;"
-
-# 2. 建表
 mysql -uroot -p springtest < backend/src/main/resources/schema.sql
-
-# 3. 改数据库账号密码：backend/src/main/resources/application.properties
-#    spring.datasource.username=root
-#    spring.datasource.password=你的密码
-
-# 4. 跑测试（33 个用例）
-cd backend && mvn test
-
-# 5. 启动（默认 8080，访问前缀 /restCase2）
-mvn spring-boot:run
 ```
 
-> 测试会往 `users` 表插入 `t_` 开头的临时用户，清理：
-> `DELETE FROM users WHERE username LIKE 't\_%';`
+然后改 `backend/src/main/resources/application.properties` 里的数据库账号密码。
 
-## 前端启动
+### 2. 后端
+
+```bash
+cd backend
+mvn spring-boot:run        # 8080，前缀 /restCase2
+```
+
+启动时会由 `DemoDataSeeder` 自动创建 `admin / canteen / customer` 三个演示账号（密码 123456）。
+
+### 3. 前端
 
 ```bash
 cd frontend
 npm install
-npm run dev      # http://localhost:3000（已配置代理 /restCase2 → localhost:8080）
+npm run dev                # http://localhost:3000，已代理 /restCase2 → 8080
 ```
 
-## 接口
+### 4. 测试与覆盖率
 
-| 方法 | 路径 | 说明 | 是否需要 token |
-|---|---|---|---|
-| POST | `/restCase2/auth/register` | 注册 `{username,password,email}` | 否 |
-| POST | `/restCase2/auth/login` | 登录，返回 `{success,message,username,token}` | 否 |
-| POST | `/restCase2/auth/logout` | 登出（JWT 无状态，客户端删 token 即可） | 是 |
-| GET | `/restCase2/auth/current` | 当前登录用户 `{success,username,authenticated}` | 是 |
-| GET | `/restCase2/books` | 图书列表 | 是 |
-| GET | `/restCase2/books/name?name=xx` | 按名称模糊搜索 | 是 |
-| POST | `/restCase2/books` | 新增图书（需要 `ROLE_ADMIN`） | 是 |
-| PUT | `/restCase2/books/{id}` | 修改图书 | 是 |
-| DELETE | `/restCase2/books/{id}` | 删除图书（需要 `book:delete`） | 是 |
+```bash
+cd backend
+mvn test                                  # 44 个用例
+mvn jacoco:report                         # 覆盖率报告
+start target/site/jacoco/index.html       # Windows 打开报告
+```
 
-## 已知限制（v2 会处理）
+当前覆盖率（44 个用例）：**行覆盖 82.9%（609/735）· 分支覆盖 60.7%（165/272）**。
 
-1. 普通用户只有 `ROLE_USER`，所以前端「新建」按钮会返回 403 —— v2 增加管理员账号/角色。
-2. 图书列表的分页控件只显示了总数，数据没有真正按页切片 —— v2 修。
-3. 搜索没有防抖，连续输入会连续请求 —— v2 修。
+## 十、演示脚本（按评分表逐条）
+
+| 环节 | 怎么做 | 预期 |
+| --- | --- | --- |
+| 开场 | 打开 README 的「组名与分工」「系统角色」 | — |
+| 架构 | README 的架构图 + 分层表 + ER 图 | — |
+| 认证 | 前端注册新用户 → 登录 → 点「退出登录」 | 退出后自动回登录页 |
+| 认证 | 用**退出前**的 token 调接口：<br/>`curl -H "Authorization: Bearer <旧token>" localhost:8080/restCase2/dishes` | **401**（黑名单生效） |
+| 权限 | 分别用 `customer` / `canteen` 登录，看顶部菜单不同 | 学生看不到「订单管理」，食堂看不到「菜品管理」 |
+| 权限 | `curl -X POST …/dishes -H "Authorization: Bearer <学生token>" -d '…'` | **403** |
+| 权限 | 学生 B 查学生 A 的订单 `GET /orders/{A的单号}` | **403**（改/看别人的数据被拦截） |
+| 权限 | 管理员在「用户管理」把某学生改成食堂 | 对方**不重新登录**，下一次请求即可接单 |
+| 业务 | 学生下单 → 食堂接单 → 出餐完成 | 状态 PENDING → ACCEPTED → COMPLETED |
+| 业务 | 食堂驳回并填原因 | REJECTED，学生端能看到驳回原因 |
+| 业务 | 学生取消已接单的订单 | **409**（非法状态跳转被后端拒绝） |
+| 业务 | 下单时把数量改成 0 / 999 | **400**（非法输入被后端拒绝） |
+| 业务 | 菜品列表翻页、搜索「红烧」 | 分页与搜索生效 |
+| 测试 | `mvn test` 现场跑 | 44 个用例全绿 |
+| 测试 | 打开 `target/site/jacoco/index.html` | 覆盖率报告 |
+| AI | 见下一节 | — |
+
+### 必测场景对应用例
+
+| 场景 | 用例类 |
+| --- | --- |
+| 认证 / 注销后旧 token 401 | `AuthTest` |
+| 403 越权（学生碰菜品、碰用户、接单） | `RbacTest` |
+| 看/改别人的数据被拦截 | `OwnershipTest` |
+| 改角色即时生效 | `RoleChangeTest` |
+| 订单状态机与非法跳转 409 | `OrderFlowTest` |
+| 分页与搜索 | `PaginationSearchTest` |
+
+## 十一、AI 使用说明
+
+- **用了什么**：Claude / DeepSeek 系列大模型（代码助手），用于后端骨架生成、单元测试补全、README 结构与图表草稿。
+- **一条核心 prompt**（原文）：
+
+  > 这是一个 Spring Boot 3 + Vue 3 的食堂点单系统课程作业。请按「RBAC 角色×权限矩阵、下单→接单→完成/驳回状态机、分页搜索、越权 403、非法状态 409」的要求，补全后端 Service 与 Controller，并给出对应的 MockMvc 测试用例（覆盖认证、403、越权、状态机）。所有校验必须在后端完成，前端校验只算体验。
+
+- **人做了什么**：确定角色与权限划分、状态机规则、数据库表结构；逐条 review 生成的代码；
+  补「注销黑名单」「订单号唯一性」「明细价格快照」三处 AI 初稿没考虑到的细节；跑测试并修复失败用例。
+- **AI 没做什么**：没有代替完成数据库部署、没有绕过权限校验、没有生成虚假的测试结果。
+
+## 十二、已知限制 / 可以继续做的
+
+1. token 黑名单存在内存里，重启服务即清空（真实项目应放 Redis，并设置与 token 相同的过期时间）。
+2. 库存与售罄：目前用「下架」表示售罄，没有按份数扣减库存。
+3. 支付、取餐号、档口多窗口、消息通知属于加分项方向，当前版本未实现。
+4. 前端未做移动端适配（当前按桌面/平板布局）。
