@@ -50,6 +50,7 @@ import MyOrders from './components/MyOrders.vue'
 import OrderManage from './components/OrderManage.vue'
 import DishManage from './components/DishManage.vue'
 import UserManage from './components/UserManage.vue'
+import MiniGame from './components/MiniGame.vue'
 import { getCurrentUser, logout, hasToken } from './api/auth'
 import { ROLE_TEXT, ROLE_TYPE } from './constants'
 
@@ -73,6 +74,7 @@ const tabs = computed(() => {
   if (can('order:read:all')) list.push({ name: 'manage', label: '订单管理', component: OrderManage })
   if (can('dish:create')) list.push({ name: 'dishes', label: '菜品管理', component: DishManage })
   if (can('user:read')) list.push({ name: 'users', label: '用户管理', component: UserManage })
+  if (can('user:manage')) list.push({ name: 'game', label: '小游戏', component: MiniGame })
   return list
 })
 
