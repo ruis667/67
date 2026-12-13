@@ -70,7 +70,7 @@ CREATE TABLE dishes (
     status      VARCHAR(20)    NOT NULL DEFAULT 'ON_SALE' COMMENT 'ON_SALE / OFF_SALE',
     created_at  TIMESTAMP      DEFAULT CURRENT_TIMESTAMP,
     updated_at  TIMESTAMP      DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    INDEX idx_dishes_name (name),
+    UNIQUE KEY uk_dishes_name (name),
     INDEX idx_dishes_category (category)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
 

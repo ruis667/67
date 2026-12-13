@@ -1,15 +1,15 @@
--- 食堂点单系统 · 种子数据
+-- 食堂点单系统 · 种子数据（可重复执行：全部使用 INSERT IGNORE）
 -- 用法：mysql -uroot -p springtest < data.sql（在 schema.sql 之后执行）
--- 演示账号（密码均为 123456）由应用启动时 DemoDataSeeder 用 BCrypt 生成，见 README
+-- 演示账号（密码 abc123）由应用启动时 DemoDataSeeder 用 BCrypt 生成，见 README
 
 -- ---------- 角色 ----------
-INSERT INTO roles (code, name, description) VALUES
+INSERT IGNORE INTO roles (code, name, description) VALUES
 ('ADMIN',    '管理员',   '系统管理员：菜品/公告/用户/角色管理 + 订单管理'),
 ('CANTEEN',  '食堂员工', '接单、出餐、驳回'),
 ('CUSTOMER', '学生',     '点餐、查看与取消自己的订单');
 
 -- ---------- 权限 ----------
-INSERT INTO permissions (code, name) VALUES
+INSERT IGNORE INTO permissions (code, name) VALUES
 ('dish:read',      '查看菜品'),
 ('dish:create',    '新增菜品'),
 ('dish:update',    '修改菜品'),
@@ -30,28 +30,35 @@ INSERT INTO permissions (code, name) VALUES
 ('role:manage',    '新增/修改/删除角色及分配权限');
 
 -- ---------- 角色 × 权限 ----------
--- 管理员：全部权限
-INSERT INTO role_permissions (role_id, permission_id)
+INSERT IGNORE INTO role_permissions (role_id, permission_id)
 SELECT r.id, p.id FROM roles r CROSS JOIN permissions p WHERE r.code = 'ADMIN';
 
--- 食堂员工
-INSERT INTO role_permissions (role_id, permission_id)
+INSERT IGNORE INTO role_permissions (role_id, permission_id)
 SELECT r.id, p.id FROM roles r, permissions p
 WHERE r.code = 'CANTEEN'
   AND p.code IN ('dish:read','order:read:all','order:accept','order:complete','order:reject','announcement:read');
 
--- 学生
-INSERT INTO role_permissions (role_id, permission_id)
+INSERT IGNORE INTO role_permissions (role_id, permission_id)
 SELECT r.id, p.id FROM roles r, permissions p
 WHERE r.code = 'CUSTOMER'
   AND p.code IN ('dish:read','order:create','order:read:self','order:cancel','announcement:read');
 
--- ---------- 菜品 ----------
-INSERT INTO dishes (name, category, price, description, status) VALUES
-('红烧肉',     '荤菜', 15.00, '肥而不腻，食堂招牌', 'ON_SALE'),
-('宫保鸡丁',   '荤菜', 12.00, '微辣，花生米管够',   'ON_SALE'),
-('清炒时蔬',   '素菜',  6.00, '当季青菜',           'ON_SALE'),
-('番茄炒蛋',   '素菜',  8.00, '国民下饭菜',         'ON_SALE'),
-('紫菜蛋花汤', '汤品',  3.00, '送饭神器',           'ON_SALE'),
-('米饭',       '主食',  1.50, '一碗',               'ON_SALE'),
-('冰镇酸梅汤', '饮品',  4.00, '夏天限定',           'OFF_SALE');
+-- ---------- 菜品（一个像样的食堂菜单） ----------
+INSERT IGNORE INTO dishes (name, category, price, description, status) VALUES
+('红烧肉',       '荤菜', 15.00, '慢炖两小时，肥而不腻',       'ON_SALE'),
+('宫保鸡丁',     '荤菜', 13.00, '鸡腿肉丁配花生，微辣',       'ON_SALE'),
+('糖醋里脊',     '荤菜', 14.00, '外酥里嫩，酸甜开胃',         'ON_SALE'),
+('土豆烧牛肉',   '荤菜', 18.00, '牛腩炖土豆，拌饭一绝',       'ON_SALE'),
+('可乐鸡翅',     '荤菜', 12.00, '六个一份，甜咸口',           'ON_SALE'),
+('鱼香肉丝',     '荤菜', 13.00, '没有鱼的鱼香味',             'ON_SALE'),
+('番茄炒蛋',     '素菜',  8.00, '国民下饭菜',                 'ON_SALE'),
+('清炒时蔬',     '素菜',  6.00, '当天现摘青菜',               'ON_SALE'),
+('麻婆豆腐',     '素菜',  9.00, '嫩豆腐配牛肉末，微辣',       'ON_SALE'),
+('干煸豆角',     '素菜',  9.00, '干香有嚼劲',                 'ON_SALE'),
+('手撕包菜',     '素菜',  7.00, '大火爆炒，锅气足',           'ON_SALE'),
+('紫菜蛋花汤',   '汤品',  3.00, '送饭神器',                   'ON_SALE'),
+('冬瓜排骨汤',   '汤品',  6.00, '清淡解腻',                   'ON_SALE'),
+('米饭',         '主食',  1.50, '东北大米，一碗',             'ON_SALE'),
+('手工馒头',     '主食',  1.00, '现蒸，一个',                 'ON_SALE'),
+('牛肉面',       '主食', 12.00, '清汤牛肉面，加蛋另算',       'ON_SALE'),
+('冰镇酸梅汤',   '饮品',  4.00, '夏天限定，售完为止',         'OFF_SALE');
