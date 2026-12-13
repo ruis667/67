@@ -92,8 +92,13 @@ public abstract class ApiTestSupport {
         return body.get("token").asText();
     }
 
+    /** 2xx 响应会被 ApiResponseAdvice 包成 {code,message,data}，这里自动取 data，方便断言业务字段 */
     protected JsonNode json(MvcResult result) throws Exception {
-        return om.readTree(result.getResponse().getContentAsString());
+        JsonNode node = om.readTree(result.getResponse().getContentAsString());
+        if (node.has("code") && node.get("code").asInt() == 0 && node.hasNonNull("data")) {
+            return node.get("data");
+        }
+        return node;
     }
 
     protected MockHttpServletRequestBuilder withToken(MockHttpServletRequestBuilder builder, String token) {
