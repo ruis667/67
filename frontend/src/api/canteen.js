@@ -31,6 +31,6 @@ export const cancelOrder = (id) => http.post(`/orders/${id}/cancel`)
 
 export const pageUsers = (params) => http.get('/users', { params })
 
-export const updateUserRole = (id, role) => http.put(`/users/${id}/role`, { role })
+export const updateUserRole = (id, roles) => http.put(`/users/${id}/roles`, { roles: Array.isArray(roles) ? roles : [roles] })
 
 export const getRoleMatrix = () => http.get('/users/roles')

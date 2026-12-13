@@ -75,7 +75,7 @@ const changeRole = async (row, role) => {
     return
   }
   try {
-    await updateUserRole(row.id, role)
+    await updateUserRole(row.id, [role])
     ElMessage.success('角色已更新')
     load()
   } catch (error) {
