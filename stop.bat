@@ -1,29 +1,13 @@
 @echo off
-setlocal
-cd /d "%~dp0"
+echo Stopping canteen-order backend / frontend ...
 
-set APP_PORT=8080
-set FRONTEND_PORT=3000
-if exist ".run-port" (
-    for /f "tokens=1,2" %%a in (.run-port) do (
-        set APP_PORT=%%a
-        set FRONTEND_PORT=%%b
-    )
-)
-
-echo Stopping backend (port %APP_PORT%) and frontend (port %FRONTEND_PORT%) ...
-
-call :killport %APP_PORT%
-call :killport %FRONTEND_PORT%
+rem 只结束「本项目」的进程：
+rem   - spring-boot:run 拉起的外层 java（命令行里有 session-hw）
+rem   - 真正跑应用的 java（命令行里有 org.example.DemoApplication）
+rem   - vite 的 node（命令行里有 session-hw）
+rem 不会误杀 Steam、其他 Node 或 IDE。
+powershell -NoProfile -Command "Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -and $_.CommandLine -match 'session-hw|DemoApplication' -and ($_.Name -eq 'java.exe' -or $_.Name -eq 'node.exe') } | ForEach-Object { Write-Host ('  killing ' + $_.Name + ' PID ' + $_.ProcessId); Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }"
 
 echo.
-echo Done. Ports should be free now.
+echo Done.
 pause
-exit /b 0
-
-:killport
-for /f "tokens=5" %%a in ('netstat -ano ^| findstr /C:":%~1 " ^| findstr /C:"LISTENING"') do (
-    echo   killing PID %%a on port %~1
-    taskkill /PID %%a /T /F >nul 2>&1
-)
-exit /b 0
