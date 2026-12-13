@@ -1,0 +1,53 @@
+# 食堂点单系统 · Docker Compose 一键启动（MySQL + 后端 + 前端）
+#
+# 用法：
+#   docker compose up -d --build
+#   前端 http://localhost:3000    后端 http://localhost:8080/restCase2
+#   首次启动会自动执行 schema.sql 与 data.sql 建库建表
+#
+# 注意：MySQL 5.7 首次初始化较慢，backend 会等 healthcheck 通过后再启动。
+services:
+  mysql:
+    image: mysql:5.7
+    container_name: canteen-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: ***REMOVED-CRED***
+      MYSQL_DATABASE: springtest
+      TZ: Asia/Shanghai
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_general_ci
+    volumes:
+      - ./backend/src/main/resources/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./backend/src/main/resources/data.sql:/docker-entrypoint-initdb.d/02-data.sql:ro
+      - canteen-mysql-data:/var/lib/mysql
+    ports:
+      - "3307:3306"
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-p***REMOVED-CRED***"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  backend:
+    build: ./backend
+    container_name: canteen-backend
+    environment:
+      DB_URL: jdbc:mysql://mysql:3306/springtest?characterEncoding=utf8&allowPublicKeyRetrieval=true&useSSL=false
+      DB_USERNAME: root
+      DB_PASSWORD: ***REMOVED-CRED***
+      TZ: Asia/Shanghai
+    depends_on:
+      mysql:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+
+  frontend:
+    build: ./frontend
+    container_name: canteen-frontend
+    depends_on:
+      - backend
+    ports:
+      - "3000:80"
+
+volumes:
+  canteen-mysql-data:
