@@ -53,6 +53,7 @@ public class SecurityConfig {
                 .requestMatchers(
                         AntPathRequestMatcher.antMatcher("/auth/register"),
                         AntPathRequestMatcher.antMatcher("/auth/login"),
+                        AntPathRequestMatcher.antMatcher("/health"),
                         // 接口文档（Swagger / OpenAPI）公开可看
                         AntPathRequestMatcher.antMatcher("/swagger-ui/**"),
                         AntPathRequestMatcher.antMatcher("/swagger-ui.html"),
