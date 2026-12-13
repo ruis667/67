@@ -194,6 +194,14 @@ stateDiagram-v2
 非法跳转（如「待接单」直接完成、把已完成单再驳回）统一返回 **409 Conflict**；
 并且更新语句带 `WHERE status = ?` 条件，防止两个食堂员工同时操作同一单。
 
+## 接口文档（Swagger UI）
+
+启动后端后直接打开：
+
+- Swagger UI：`http://localhost:8080/restCase2/swagger-ui/index.html`
+- OpenAPI JSON：`http://localhost:8080/restCase2/v3/api-docs`
+
+除注册/登录外，接口都需要 `Authorization: Bearer <token>`；在 Swagger 页面右上角 **Authorize** 里填 token 即可在线调试。
 ## 八、接口一览
 
 > 基础路径 `http://localhost:8080/restCase2`，除注册/登录外都要带 `Authorization: Bearer <token>`。
