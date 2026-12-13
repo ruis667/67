@@ -23,7 +23,7 @@
       </div>
 
       <div class="auth-tip">
-        演示账号：admin / canteen / customer，密码都是 123456
+        演示账号：admin / canteen / customer，密码都是 abc123
       </div>
     </div>
   </div>
