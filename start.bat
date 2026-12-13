@@ -1,42 +1,33 @@
 @echo off
 cd /d "%~dp0"
+if not exist logs mkdir logs
 
-rem ---- 端口：默认 8080 / 3000，被占用就往后找 ----
+rem ============ 1. 后端端口：优先复用已在运行的本项目后端 ============
+set "APP_PORT="
+set /a p=8080
+:scan_backend
+curl -s --max-time 1 "http://localhost:%p%/restCase2/health" | findstr /C:"canteen-order" >nul
+if not errorlevel 1 goto reuse_backend
+set /a p+=1
+if %p% LEQ 8095 goto scan_backend
+
 set "APP_PORT=8080"
 :pick_app
 netstat -ano | findstr /R /C:":%APP_PORT% .*LISTENING" >nul
-if errorlevel 1 goto app_ok
+if errorlevel 1 goto start_backend
 set /a APP_PORT+=1
 if %APP_PORT% GTR 8120 goto no_port
 goto pick_app
-:app_ok
 
-set "FRONTEND_PORT=3000"
-:pick_fe
-netstat -ano | findstr /R /C:":%FRONTEND_PORT% .*LISTENING" >nul
-if errorlevel 1 goto fe_ok
-set /a FRONTEND_PORT+=1
-if %FRONTEND_PORT% GTR 3020 goto no_port
-goto pick_fe
-:fe_ok
+:reuse_backend
+set "APP_PORT=%p%"
+echo [i] backend already running on port %APP_PORT%, reuse it.
+powershell -NoProfile -Command "$c=Get-NetTCPConnection -LocalPort %APP_PORT% -State Listen -EA SilentlyContinue; if($c){ $c[0].OwningProcess }" > "%~dp0.run-pid-backend"
+goto frontend
 
-echo ==========================================
-echo   Canteen Ordering System - one click
-echo   backend : http://localhost:%APP_PORT%/restCase2
-echo   frontend: http://localhost:%FRONTEND_PORT%
-echo ==========================================
-echo.
-
-> "%~dp0.run-port" echo %APP_PORT% %FRONTEND_PORT%
-
-netstat -ano | findstr /R /C:":3306 .*LISTENING" >nul
-if errorlevel 1 (
-    echo [WARN] port 3306 is not listening. Is MySQL running?
-    echo.
-)
-
+:start_backend
 echo [1/3] starting backend on port %APP_PORT% ...
-start "backend-%APP_PORT%" cmd /c "cd /d "%~dp0backend" && mvnw.cmd -q spring-boot:run -Dspring-boot.run.arguments=--server.port=%APP_PORT%"
+start "backend-%APP_PORT%" cmd /c "cd /d "%~dp0backend" && mvnw.cmd -q spring-boot:run -Dspring-boot.run.arguments=--server.port=%APP_PORT% > "%~dp0logs\backend.log" 2>&1"
 
 echo [2/3] waiting for backend ...
 set /a tries=0
@@ -49,31 +40,61 @@ if %tries% GEQ 45 goto backend_timeout
 goto waitbackend
 
 :backend_timeout
-echo [ERROR] backend did not start in time. Check the "backend-%APP_PORT%" window.
+echo.
+echo [ERROR] backend did not start. See: logs\backend.log
+echo         (常用原因：MySQL 没启动 / 数据库没建表 / 端口被占)
+type "%~dp0logs\backend.log" 2>nul | findstr /C:"ERROR" /C:"Exception" /C:"Caused by" | more +0
 pause
 exit /b 1
 
 :backend_ready
 echo       backend is up.
+powershell -NoProfile -Command "$c=Get-NetTCPConnection -LocalPort %APP_PORT% -State Listen -EA SilentlyContinue; if($c){ $c[0].OwningProcess }" > "%~dp0.run-pid-backend"
 
+rem ============ 2. 前端端口 ============
+:frontend
+set "FRONTEND_PORT="
+set /a q=3000
+:scan_frontend
+curl -s --max-time 1 -o nul "http://localhost:%q%/" 
+if not errorlevel 1 goto reuse_frontend
+set /a q+=1
+if %q% LEQ 3010 goto scan_frontend
+
+set "FRONTEND_PORT=3000"
+:pick_fe
+netstat -ano | findstr /R /C:":%FRONTEND_PORT% .*LISTENING" >nul
+if errorlevel 1 goto start_frontend
+set /a FRONTEND_PORT+=1
+if %FRONTEND_PORT% GTR 3020 goto no_port
+goto pick_fe
+
+:reuse_frontend
+set "FRONTEND_PORT=%q%"
+echo [i] frontend already running on port %FRONTEND_PORT%, reuse it.
+goto open
+
+:start_frontend
 echo [3/3] starting frontend on port %FRONTEND_PORT% ...
-start "frontend-%FRONTEND_PORT%" cmd /c "cd /d "%~dp0frontend" && set VITE_API_TARGET=http://localhost:%APP_PORT% && npm run dev -- --port %FRONTEND_PORT%"
-
+start "frontend-%FRONTEND_PORT%" cmd /c "cd /d "%~dp0frontend" && set VITE_API_TARGET=http://localhost:%APP_PORT% && npm run dev -- --port %FRONTEND_PORT% > "%~dp0logs\frontend.log" 2>&1"
 ping -n 7 127.0.0.1 >nul
-start "" "http://localhost:%FRONTEND_PORT%"
+powershell -NoProfile -Command "$c=Get-NetTCPConnection -LocalPort %FRONTEND_PORT% -State Listen -EA SilentlyContinue; if($c){ $c[0].OwningProcess }" > "%~dp0.run-pid-frontend"
 
+:open
+> "%~dp0.run-port" echo %APP_PORT% %FRONTEND_PORT%
 echo.
-echo Running:
-echo   frontend: http://localhost:%FRONTEND_PORT%
+echo ==========================================
 echo   backend : http://localhost:%APP_PORT%/restCase2
-echo.
-echo Demo accounts (password: abc123) : admin / canteen / customer
-echo Stop services: double click stop.bat
-echo Force a port:  set APP_PORT=8090 ^&^& start.bat
+echo   frontend: http://localhost:%FRONTEND_PORT%
+echo   accounts: admin / canteen / customer   (abc123)
+echo   logs    : logs\backend.log  logs\frontend.log
+echo   stop    : double click stop.bat
+echo ==========================================
+start "" "http://localhost:%FRONTEND_PORT%"
 pause
 exit /b 0
 
 :no_port
-echo [ERROR] no free port found (8080-8120 / 3000-3020 are all in use).
+echo [ERROR] no free port found (8080-8120 / 3000-3020 all busy).
 pause
 exit /b 1
