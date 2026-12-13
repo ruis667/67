@@ -1,5 +1,6 @@
 package org.example.controller;
 
+import jakarta.validation.Valid;
 import org.example.domain.Announcement;
 import org.example.dto.PageResult;
 import org.example.security.CurrentUser;
@@ -45,7 +46,7 @@ public class AnnouncementController {
 
     @PostMapping
     @PreAuthorize("hasAuthority('announcement:manage')")
-    public Announcement create(@RequestBody Announcement a) {
+    public Announcement create(@Valid @RequestBody Announcement a) {
         return announcementService.create(a, currentUser.id());
     }
 

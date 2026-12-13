@@ -1,5 +1,6 @@
 package org.example.controller;
 
+import jakarta.validation.Valid;
 import org.example.domain.Dish;
 import org.example.dto.PageResult;
 import org.example.service.DishService;
@@ -40,7 +41,7 @@ public class DishController {
 
     @PostMapping
     @PreAuthorize("hasAuthority('dish:create')")
-    public ResponseEntity<Map<String, Object>> create(@RequestBody Dish dish) {
+    public ResponseEntity<Map<String, Object>> create(@Valid @RequestBody Dish dish) {
         Dish saved = dishService.create(dish);
         Map<String, Object> body = new HashMap<>();
         body.put("success", true);
@@ -51,7 +52,7 @@ public class DishController {
 
     @PutMapping("/{id}")
     @PreAuthorize("hasAuthority('dish:update')")
-    public ResponseEntity<Map<String, Object>> update(@PathVariable int id, @RequestBody Dish dish) {
+    public ResponseEntity<Map<String, Object>> update(@PathVariable int id, @Valid @RequestBody Dish dish) {
         Dish saved = dishService.update(id, dish);
         Map<String, Object> body = new HashMap<>();
         body.put("success", true);

@@ -1,5 +1,11 @@
 package org.example.domain;
 
+import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+
 import java.math.BigDecimal;
 
 /**
@@ -8,8 +14,14 @@ import java.math.BigDecimal;
 public class Dish {
 
     private Integer id;
+    @NotBlank(message = "菜品名称不能为空")
+    @Size(max = 100, message = "菜品名称不能超过 100 个字符")
     private String name;
+    @NotBlank(message = "菜品类别不能为空")
     private String category;
+    @NotNull(message = "价格不能为空")
+    @DecimalMin(value = "0.01", message = "价格必须大于 0")
+    @DecimalMax(value = "9999", message = "价格上限 9999")
     private BigDecimal price;
     private String description;
     private String status;

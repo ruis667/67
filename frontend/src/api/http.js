@@ -23,11 +23,23 @@ http.interceptors.request.use((config) => {
 
 // 401 = token 失效/已退出 → 清掉本地 token，通知 App 回登录页
 http.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    // 后端统一返回 { code, message, data }：这里自动剥壳，业务代码只关心 data
+    const body = response.data
+    if (body && typeof body.code === 'number' && body.code === 0 && 'data' in body) {
+      response.data = body.data
+    }
+    return response
+  },
   (error) => {
     if (error.response && error.response.status === 401) {
       clearToken()
       window.dispatchEvent(new CustomEvent('auth-expired'))
+    }
+    // 错误响应同样是 { code, message, data }，把 message 提到方便取的位置
+    if (error.response && error.response.data && typeof error.response.data === 'object') {
+      const body = error.response.data
+      if (!body.message) body.message = '请求失败'
     }
     return Promise.reject(error)
   }

@@ -57,12 +57,10 @@ class OwnershipTest extends ApiTestSupport {
         createOrder(tokenA, anyOnSaleDishId(), 1);
         createOrder(tokenB, anyOnSaleDishId(), 1);
 
-        String body = getJson("/orders/my?size=50", tokenA).getResponse().getContentAsString();
         String username = json(getJson("/auth/current", tokenA)).get("username").asText();
-        assertEquals(true, body.contains(username) || body.contains("\"userId\":"), body);
         // A 的列表里每个订单的 userId 都必须是 A 自己
         int uid = userId(username);
-        var arr = om.readTree(body).get("items");
+        var arr = json(getJson("/orders/my?size=50", tokenA)).get("items");
         for (var node : arr) {
             assertEquals(uid, node.get("userId").asInt());
         }

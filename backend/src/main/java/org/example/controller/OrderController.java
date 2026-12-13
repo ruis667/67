@@ -1,6 +1,7 @@
 package org.example.controller;
 
 import org.example.domain.Order;
+import jakarta.validation.Valid;
 import org.example.dto.OrderCreateRequest;
 import org.example.dto.PageResult;
 import org.example.security.CurrentUser;
@@ -29,7 +30,7 @@ public class OrderController {
     /** 下单 */
     @PostMapping
     @PreAuthorize("hasAuthority('order:create')")
-    public Order create(@RequestBody OrderCreateRequest request) {
+    public Order create(@Valid @RequestBody OrderCreateRequest request) {
         return orderService.create(currentUser.id(), request);
     }
 
