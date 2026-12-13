@@ -34,3 +34,25 @@ export const pageUsers = (params) => http.get('/users', { params })
 export const updateUserRole = (id, roles) => http.put(`/users/${id}/roles`, { roles: Array.isArray(roles) ? roles : [roles] })
 
 export const getRoleMatrix = () => http.get('/users/roles')
+
+/* ---------------- 公告 ---------------- */
+
+export const pageAnnouncements = (params) => http.get('/announcements', { params })
+
+export const createAnnouncement = (data) => http.post('/announcements', data)
+
+export const updateAnnouncement = (id, data) => http.put(`/announcements/${id}`, data)
+
+export const deleteAnnouncement = (id) => http.delete(`/announcements/${id}`)
+
+/* ---------------- 角色与权限 ---------------- */
+
+export const listRoles = () => http.get('/roles')
+
+export const listPermissions = () => http.get('/roles/permissions')
+
+export const createRole = (data) => http.post('/roles', data)
+
+export const updateRolePermissions = (id, permissions) => http.put(`/roles/${id}/permissions`, { permissions })
+
+export const deleteRole = (id) => http.delete(`/roles/${id}`)
