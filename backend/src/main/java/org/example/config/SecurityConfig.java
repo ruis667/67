@@ -52,7 +52,15 @@ public class SecurityConfig {
         http.authorizeHttpRequests(auth -> auth
                 .requestMatchers(
                         AntPathRequestMatcher.antMatcher("/auth/register"),
-                        AntPathRequestMatcher.antMatcher("/auth/login"))
+                        AntPathRequestMatcher.antMatcher("/auth/login"),
+                        // 接口文档（Swagger / OpenAPI）公开可看
+                        AntPathRequestMatcher.antMatcher("/swagger-ui/**"),
+                        AntPathRequestMatcher.antMatcher("/swagger-ui.html"),
+                        // api-docs 用前缀判断，避免 context-path 干扰
+                        request -> {
+                            String uri = request.getRequestURI();
+                            return uri.contains("/v3/api-docs") || uri.endsWith("/v3/api-docs");
+                        })
                 .permitAll()
                 .anyRequest().authenticated()
         );
@@ -65,12 +73,12 @@ public class SecurityConfig {
                 .authenticationEntryPoint((request, response, authException) -> {
                     response.setContentType("application/json;charset=UTF-8");
                     response.setStatus(401);
-                    response.getWriter().write("{\"success\":false,\"message\":\"未认证，请先登录\"}");
+                    response.getWriter().write("{\"code\":401,\"message\":\"未认证，请先登录\",\"data\":null,\"success\":false}");
                 })
                 .accessDeniedHandler((request, response, accessDeniedException) -> {
                     response.setContentType("application/json;charset=UTF-8");
                     response.setStatus(403);
-                    response.getWriter().write("{\"success\":false,\"message\":\"权限不足\"}");
+                    response.getWriter().write("{\"code\":403,\"message\":\"权限不足\",\"data\":null,\"success\":false}");
                 })
         );
 
