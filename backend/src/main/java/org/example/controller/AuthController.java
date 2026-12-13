@@ -1,7 +1,6 @@
 package org.example.controller;
 
 import org.example.domain.User;
-import org.example.security.RolePermissions;
 import org.example.security.TokenBlacklist;
 import org.example.service.UserService;
 import org.example.util.JwtUtil;
@@ -16,14 +15,10 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 
 /**
- * 认证：注册 / 登录 / 退出 / 当前用户。
- *
- * 退出登录 = 把当前 token 的 jti 记进黑名单，
- * 之后拿旧 token 再调任何接口都会 401（JWT 无状态，必须靠黑名单才能"真注销"）。
+ * 认证：注册 / 登录 / 退出 / 当前用户（含角色与权限列表，供前端按权限渲染菜单）。
  */
 @RestController
 @RequestMapping("/auth")
@@ -43,12 +38,6 @@ public class AuthController {
 
     @PostMapping("/register")
     public ResponseEntity<Map<String, Object>> register(@RequestBody User user) {
-        if (isBlank(user.getUsername())) {
-            return fail("用户名不能为空");
-        }
-        if (isBlank(user.getPassword())) {
-            return fail("密码不能为空");
-        }
         if (userService.register(user)) {
             Map<String, Object> body = new HashMap<>();
             body.put("success", true);
@@ -63,29 +52,29 @@ public class AuthController {
         String username = loginRequest.get("username");
         String password = loginRequest.get("password");
 
-        if (isBlank(username) || isBlank(password)) {
+        if (username == null || username.isBlank() || password == null || password.isBlank()) {
             return fail("用户名和密码不能为空");
         }
 
         try {
-            authenticationManager.authenticate(
-                    new UsernamePasswordAuthenticationToken(username, password));
+            authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(username, password));
         } catch (AuthenticationException e) {
+            // 统一提示：不区分「用户不存在」和「密码错误」
             return fail("用户名或密码错误");
         }
 
-        User user = userService.findByUsername(username);
-        String role = user.getRole();
-        String token = jwtUtil.generateToken(username, role);
+        User user = userService.loadWithAuthorities(username);
+        String token = jwtUtil.generateToken(username, user.getRoles().isEmpty() ? "" : user.getRoles().get(0));
 
         Map<String, Object> body = new HashMap<>();
         body.put("success", true);
         body.put("message", "登录成功");
         body.put("username", username);
         body.put("nickname", user.getNickname());
-        body.put("role", role);
+        body.put("roles", user.getRoles());
+        body.put("permissions", user.getPermissions());
+        body.put("role", user.getRoles().isEmpty() ? null : user.getRoles().get(0));
         body.put("token", token);
-        body.put("permissions", new ArrayList<>(RolePermissions.of(role)));
         return ResponseEntity.ok(body);
     }
 
@@ -113,27 +102,22 @@ public class AuthController {
             return fail401();
         }
 
-        String username = authentication.getName();
-        User user = userService.findByUsername(username);
+        User user = userService.loadWithAuthorities(authentication.getName());
         if (user == null) {
             return fail401();
         }
 
-        List<String> permissions = new ArrayList<>();
-        authentication.getAuthorities().forEach(a -> permissions.add(a.getAuthority()));
-
         Map<String, Object> body = new HashMap<>();
         body.put("success", true);
-        body.put("username", username);
+        body.put("username", user.getUsername());
         body.put("nickname", user.getNickname());
-        body.put("role", user.getRole());
-        body.put("permissions", permissions);
+        body.put("roles", user.getRoles());
+        body.put("permissions", user.getPermissions());
+        body.put("role", user.getRoles().isEmpty() ? null : user.getRoles().get(0));
         body.put("authenticated", true);
+        body.put("authorities", new ArrayList<>(authentication.getAuthorities().stream()
+                .map(a -> a.getAuthority()).toList()));
         return ResponseEntity.ok(body);
-    }
-
-    private boolean isBlank(String s) {
-        return s == null || s.trim().isEmpty();
     }
 
     private ResponseEntity<Map<String, Object>> fail(String message) {
