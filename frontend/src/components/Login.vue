@@ -1,6 +1,6 @@
 <template>
   <div class="auth-page">
-    <div class="auth-card">
+    <div class="auth-card anim-fade-up">
       <h2 class="auth-title">食堂点单系统</h2>
       <p class="auth-sub">登录后开始点餐</p>
 

@@ -1,49 +1,47 @@
 <template>
   <div v-if="!ready" class="boot">加载中…</div>
 
-  <template v-else-if="!user">
-    <Login v-if="view === 'login'" @success="onLogin" @to-register="view = 'register'" />
-    <Register v-else @registered="onRegistered" @to-login="view = 'login'" />
-  </template>
+  <transition v-else-if="!user" name="page" mode="out-in">
+    <Login v-if="view === 'login'" key="login" @success="onLogin" @to-register="view = 'register'" />
+    <Register v-else key="register" @registered="onRegistered" @to-login="view = 'login'" />
+  </transition>
 
   <el-container v-else class="layout">
     <el-header class="header">
-      <div class="brand">🍚 食堂点单系统</div>
+      <div class="brand">
+        <span class="logo">🍚</span>
+        <span>食堂点单系统</span>
+      </div>
+
+      <nav class="tabs">
+        <button
+          v-for="t in tabs"
+          :key="t.name"
+          class="tab"
+          :class="{ active: tab === t.name }"
+          @click="switchTab(t.name)"
+        >
+          {{ t.label }}
+        </button>
+      </nav>
+
       <div class="user-box">
-        <el-tag :type="ROLE_TYPE[user.role]" size="small">{{ ROLE_TEXT[user.role] }}</el-tag>
+        <el-tag :type="ROLE_TYPE[primaryRole]" size="small">{{ ROLE_TEXT[primaryRole] }}</el-tag>
         <span class="nickname">{{ user.nickname || user.username }}</span>
         <el-button link type="danger" @click="doLogout">退出登录</el-button>
       </div>
     </el-header>
 
     <el-main class="main">
-      <el-tabs v-model="tab" @tab-change="refreshUser">
-        <el-tab-pane label="点餐" name="menu">
-          <MenuView @ordered="tab = can('order:read:self') ? 'mine' : 'menu'" />
-        </el-tab-pane>
-
-        <el-tab-pane v-if="can('order:read:self')" label="我的订单" name="mine">
-          <MyOrders />
-        </el-tab-pane>
-
-        <el-tab-pane v-if="can('order:read:all')" label="订单管理" name="manage">
-          <OrderManage />
-        </el-tab-pane>
-
-        <el-tab-pane v-if="can('dish:create')" label="菜品管理" name="dishes">
-          <DishManage />
-        </el-tab-pane>
-
-        <el-tab-pane v-if="can('user:read')" label="用户管理" name="users">
-          <UserManage />
-        </el-tab-pane>
-      </el-tabs>
+      <transition name="page" mode="out-in">
+        <component :is="activeComponent" :key="tab" @ordered="onOrdered" />
+      </transition>
     </el-main>
   </el-container>
 </template>
 
 <script setup>
-import { onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import Login from './components/Login.vue'
 import Register from './components/Register.vue'
@@ -62,11 +60,42 @@ const tab = ref('menu')
 
 const can = (permission) => !!user.value && (user.value.permissions || []).includes(permission)
 
+const primaryRole = computed(() => {
+  if (!user.value) return 'CUSTOMER'
+  if (user.value.roles && user.value.roles.length) return user.value.roles[0]
+  return user.value.role || 'CUSTOMER'
+})
+
+// 按权限生成导航：有权限才显示
+const tabs = computed(() => {
+  const list = [{ name: 'menu', label: '点餐', component: MenuView }]
+  if (can('order:read:self')) list.push({ name: 'mine', label: '我的订单', component: MyOrders })
+  if (can('order:read:all')) list.push({ name: 'manage', label: '订单管理', component: OrderManage })
+  if (can('dish:create')) list.push({ name: 'dishes', label: '菜品管理', component: DishManage })
+  if (can('user:read')) list.push({ name: 'users', label: '用户管理', component: UserManage })
+  return list
+})
+
+const activeComponent = computed(() => {
+  const hit = tabs.value.find((t) => t.name === tab.value)
+  return hit ? hit.component : MenuView
+})
+
+const switchTab = (name) => {
+  tab.value = name
+  refreshUser()
+}
+
+const onOrdered = () => {
+  if (can('order:read:self')) switchTab('mine')
+}
+
 const onLogin = (data) => {
   user.value = {
     username: data.username,
     nickname: data.nickname,
     role: data.role,
+    roles: data.roles || [],
     permissions: data.permissions || []
   }
   tab.value = 'menu'
@@ -83,12 +112,15 @@ const doLogout = async () => {
   ElMessage.success('已退出登录')
 }
 
-// 切标签时顺手刷新一次当前用户：管理员刚改过角色的话，这里能马上反映出来
+// 切标签时刷新当前用户：管理员刚改过权限的话，这里能马上反映出来
 const refreshUser = async () => {
   if (!hasToken()) return
   try {
     const { data } = await getCurrentUser()
     user.value = { ...data, permissions: data.permissions || [] }
+    if (!tabs.value.some((t) => t.name === tab.value)) {
+      tab.value = 'menu'
+    }
   } catch (e) {
     // 401 由拦截器统一处理
   }
@@ -133,16 +165,73 @@ onUnmounted(() => {
 .header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 28px;
   background: #fff;
   border-bottom: 1px solid #ebeef5;
   padding: 0 24px;
-  height: 56px;
+  height: 60px;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
 }
 .brand {
-  font-size: 18px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 17px;
   font-weight: 700;
   color: #303133;
+  white-space: nowrap;
+}
+.logo {
+  display: inline-block;
+  animation: bob 3s ease-in-out infinite;
+}
+@keyframes bob {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-3px) rotate(-6deg); }
+}
+.tabs {
+  display: flex;
+  gap: 4px;
+  flex: 1;
+}
+.tab {
+  position: relative;
+  border: none;
+  background: transparent;
+  padding: 8px 16px;
+  font-size: 14px;
+  color: #606266;
+  cursor: pointer;
+  border-radius: 8px;
+  transition: color 0.2s ease, background-color 0.2s ease;
+}
+.tab:hover {
+  background: #fff7ed;
+  color: #ea580c;
+}
+.tab.active {
+  color: #ea580c;
+  font-weight: 600;
+  background: #fff1e6;
+}
+.tab.active::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -3px;
+  width: 18px;
+  height: 3px;
+  border-radius: 2px;
+  background: #ea580c;
+  transform: translateX(-50%);
+  animation: grow 0.25s ease-out;
+}
+@keyframes grow {
+  from { width: 0; opacity: 0; }
+  to { width: 18px; opacity: 1; }
 }
 .user-box {
   display: flex;
@@ -154,6 +243,6 @@ onUnmounted(() => {
   font-size: 14px;
 }
 .main {
-  padding: 16px 24px;
+  padding: 18px 24px 32px;
 }
 </style>
