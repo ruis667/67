@@ -77,7 +77,14 @@ goto open
 :start_frontend
 echo [3/3] starting frontend on port %FRONTEND_PORT% ...
 start "frontend-%FRONTEND_PORT%" cmd /c "cd /d "%~dp0frontend" && set VITE_API_TARGET=http://localhost:%APP_PORT% && npm run dev -- --port %FRONTEND_PORT% > "%~dp0logs\frontend.log" 2>&1"
-ping -n 7 127.0.0.1 >nul
+set /a ft=0
+:waitfront
+ping -n 3 127.0.0.1 >nul
+curl -s -o nul --max-time 2 "http://localhost:%FRONTEND_PORT%/"
+if not errorlevel 1 goto open
+set /a ft+=1
+if %ft% GEQ 30 goto open
+goto waitfront
 powershell -NoProfile -Command "$c=Get-NetTCPConnection -LocalPort %FRONTEND_PORT% -State Listen -EA SilentlyContinue; if($c){ $c[0].OwningProcess }" > "%~dp0.run-pid-frontend"
 
 :open
