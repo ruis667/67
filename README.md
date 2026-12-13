@@ -263,6 +263,18 @@ start.bat
 
 > 这只是「运行说明可复现」那 2 分的便利脚本，**不替代**核心功能、测试和 RBAC —— 答辩时老师仍会逐条验接口。
 
+### 0.5 Docker 一键启动（可选，三个容器）
+
+装了 Docker Desktop 的机器可以直接：
+
+```bash
+docker compose up -d --build
+# 前端 http://localhost:3000   后端 http://localhost:8080/restCase2
+```
+
+- `mysql` 容器首次启动会自动执行 `schema.sql` + `data.sql`
+- `backend` 等 MySQL healthcheck 通过后启动
+- `frontend` 用 Nginx 托管静态文件，并把 `/restCase2` 反向代理到后端
 ### 1. 数据库
 
 ```bash
