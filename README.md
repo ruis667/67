@@ -365,3 +365,14 @@ start target/site/jacoco/index.html       # Windows 打开报告
 2. 库存与售罄：目前用「下架」表示售罄，没有按份数扣减库存。
 3. 支付、取餐号、档口多窗口、消息通知属于加分项方向，当前版本未实现。
 4. 前端未做移动端适配（当前按桌面/平板布局）。
+## 十三、功能清单（按角色）
+
+| 角色 | 已实现功能 | 主要接口 |
+| --- | --- | --- |
+| 游客 | 注册、登录 | `/auth/register`、`/auth/login` |
+| 学生 CUSTOMER | 看菜单（分页/搜索/只看在售）、加入购物车下单、我的订单（状态筛选、分页）、取消待接单订单、查看公告 | `/dishes`、`/orders`、`/orders/my`、`/orders/{id}/cancel`、`/announcements` |
+| 食堂 CANTEEN | 全部订单（状态/关键字筛选）、接单、出餐完成、驳回（必填原因）、查看公告 | `/orders`、`/orders/{id}/accept|complete|reject` |
+| 管理员 ADMIN | 上述全部 + 菜品增删改与上下架、用户管理（增删改、禁用、分配多角色）、角色管理（增删改、分配权限）、公告发布/隐藏/删除、接口文档 | `/dishes`、`/users`、`/roles`、`/announcements`、`/swagger-ui/**` |
+| 所有人 | 退出登录（旧 token 立即失效）、当前用户与权限、健康检查 | `/auth/logout`、`/auth/current`、`/health` |
+
+> 未实现/已知问题见上一节「已知限制」。
