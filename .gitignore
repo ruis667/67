@@ -13,3 +13,6 @@ __MACOSX/
 .env
 application-local.yml
 backend/src/main/resources/application-local.yml
+.run-pid-backend
+.run-pid-frontend
+logs/
