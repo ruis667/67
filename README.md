@@ -44,6 +44,12 @@
 | `canteen` | CANTEEN |
 | `admin` | ADMIN |
 
+## 界面预览
+
+![登录页](docs/screenshots/login.png)
+
+> 页面切换做了淡入+位移转场，卡片入场、待接单状态呼吸灯等微交互见 rontend/src/styles/animations.css。
+
 ## 三、技术栈
 
 | 层 | 技术 |
