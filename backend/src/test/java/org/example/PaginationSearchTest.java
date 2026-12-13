@@ -107,7 +107,7 @@ class PaginationSearchTest extends ApiTestSupport {
         assertTrue(body.get("total").asInt() >= 1);
         assertTrue(body.get("items").size() <= 5);
         for (JsonNode item : body.get("items")) {
-            assertEquals("CUSTOMER", item.get("role").asText());
+            assertTrue(item.get("roles").toString().contains("CUSTOMER"));
         }
         assertTrue(body.get("items").get(0).get("password") == null, "用户列表不能返回密码字段");
     }
