@@ -1,6 +1,7 @@
 package org.example.controller;
 
 import org.example.domain.User;
+import org.example.security.LoginAttemptService;
 import org.example.security.TokenBlacklist;
 import org.example.service.UserService;
 import org.example.util.JwtUtil;
@@ -36,6 +37,9 @@ public class AuthController {
     @Autowired
     private TokenBlacklist tokenBlacklist;
 
+    @Autowired
+    private LoginAttemptService loginAttemptService;
+
     @PostMapping("/register")
     public ResponseEntity<Map<String, Object>> register(@RequestBody User user) {
         if (userService.register(user)) {
@@ -56,12 +60,22 @@ public class AuthController {
             return fail("用户名和密码不能为空");
         }
 
+        // 连续失败 5 次锁定 10 分钟
+        if (loginAttemptService.isLocked(username)) {
+            Map<String, Object> locked = new HashMap<>();
+            locked.put("success", false);
+            locked.put("message", "登录失败次数过多，请 10 分钟后再试");
+            return ResponseEntity.status(429).body(locked);
+        }
+
         try {
             authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(username, password));
         } catch (AuthenticationException e) {
+            loginAttemptService.onFailure(username);
             // 统一提示：不区分「用户不存在」和「密码错误」
             return fail("用户名或密码错误");
         }
+        loginAttemptService.onSuccess(username);
 
         User user = userService.loadWithAuthorities(username);
         String token = jwtUtil.generateToken(username, user.getRoles().isEmpty() ? "" : user.getRoles().get(0));
