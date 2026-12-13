@@ -36,7 +36,7 @@
 | 食堂员工 | `CANTEEN` | 看全部订单、接单、出餐、驳回 |
 | 管理员 | `ADMIN` | 菜品管理 + 用户角色管理 + 订单管理 |
 
-演示账号（应用启动时自动创建，密码都是 `123456`）：
+演示账号（应用启动时自动创建，密码都是 `abc123`）：
 
 | 账号 | 角色 |
 | --- | --- |
@@ -155,7 +155,7 @@ erDiagram
 | `user:read` | 查看用户列表 | ❌ | ❌ | ✅ |
 | `user:role` | 修改用户角色 | ❌ | ❌ | ✅ |
 
-矩阵是**代码里的唯一事实来源**：`security/RolePermissions.java`（README 和 `/users/roles` 接口都读它，不会两处不一致）。
+矩阵存在数据库里（`roles` / `permissions` / `role_permissions` / `user_roles` 四张表 + `users`，共 5 张 RBAC 表），不写死在代码中；`/roles` 接口返回的就是这张表的数据，改完权限对已登录用户下一次请求即生效。
 
 ### 权限在哪里校验（三层）
 
@@ -213,7 +213,22 @@ stateDiagram-v2
 | POST | `/orders/{id}/cancel` | `order:cancel` | 取消（只能取消自己的待接单） |
 | GET | `/users?keyword=&role=&page=&size=` | `user:read` | 用户分页 |
 | PUT | `/users/{id}/role` | `user:role` | 改角色，body `{"role":"CANTEEN"}` |
-| GET | `/users/roles` | `user:read` | 角色 × 权限矩阵（给前端/演示用） |
+| GET | `/users/roles` | `role:read` | 角色 × 权限矩阵（给前端/演示用） |
+| POST | `/users` | `user:manage` | 新增用户（可指定角色） |
+| PUT | `/users/{id}` | `user:manage` | 修改昵称 / 启用状态 |
+| DELETE | `/users/{id}` | `user:manage` | 删除用户（不能删自己） |
+| PUT | `/users/{id}/enabled` | `user:manage` | 禁用 / 启用（禁用后无法登录） |
+| PUT | `/users/{id}/roles` | `user:role` | 分配角色（支持一人多角色） |
+| GET | `/roles` | `role:read` | 角色列表（含各自权限） |
+| POST | `/roles` | `role:manage` | 新增角色 |
+| PUT | `/roles/{id}` | `role:manage` | 修改角色 |
+| PUT | `/roles/{id}/permissions` | `role:manage` | 给角色分配权限 |
+| DELETE | `/roles/{id}` | `role:manage` | 删除角色（仍有人使用则 409） |
+| GET | `/announcements?keyword=&page=&size=` | `announcement:read` | 公告分页（学生只看已发布） |
+| GET | `/announcements/{id}` | `announcement:read` | 公告详情 |
+| POST | `/announcements` | `announcement:manage` | 发布公告 |
+| PUT | `/announcements/{id}` | `announcement:manage` | 修改 / 隐藏公告 |
+| DELETE | `/announcements/{id}` | `announcement:manage` | 删除公告 |
 
 ## 九、运行步骤
 
