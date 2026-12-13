@@ -9,9 +9,15 @@ public interface UserDao {
 
     User findById(int id);
 
+    /** 插入并回填自增 id */
     int save(User user);
 
-    PageResult<User> page(String keyword, String role, int page, int size);
+    int update(User user);
 
-    int updateRole(int id, String role);
+    int deleteById(int id);
+
+    int setEnabled(int id, boolean enabled);
+
+    /** roleCode 为空表示不按角色筛选 */
+    PageResult<User> page(String keyword, String roleCode, Boolean enabled, int page, int size);
 }
