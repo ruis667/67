@@ -7,6 +7,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MvcResult;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
@@ -14,9 +15,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 class RoleChangeTest extends ApiTestSupport {
 
     private MvcResult changeRole(String adminToken, int uid, String role) throws Exception {
-        return mockMvc.perform(withToken(put("/users/" + uid + "/role"), adminToken)
+        return mockMvc.perform(withToken(put("/users/" + uid + "/roles"), adminToken)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"role\":\"" + role + "\"}")).andReturn();
+                .content("{\"roles\":[\"" + role + "\"]}")).andReturn();
     }
 
     @Test
@@ -29,15 +30,11 @@ class RoleChangeTest extends ApiTestSupport {
 
         String orderId = createOrder(studentToken, anyOnSaleDishId(), 1);
 
-        // 改之前：没有 order:accept 权限
         MvcResult before = mockMvc.perform(withToken(post("/orders/" + orderId + "/accept"), studentToken)).andReturn();
         assertEquals(403, before.getResponse().getStatus());
 
-        // 管理员改角色
-        MvcResult changed = changeRole(admin, uid, "CANTEEN");
-        assertEquals(200, changed.getResponse().getStatus());
+        assertEquals(200, changeRole(admin, uid, "CANTEEN").getResponse().getStatus());
 
-        // 同一枚旧 token，再请求 → 马上就有权限了（过滤器每次重新加载用户权限）
         MvcResult after = mockMvc.perform(withToken(post("/orders/" + orderId + "/accept"), studentToken)).andReturn();
         assertEquals(200, after.getResponse().getStatus(), "改角色后旧 token 没生效，说明权限没有每次重新加载");
     }
@@ -50,10 +47,11 @@ class RoleChangeTest extends ApiTestSupport {
         String admin = token("admin");
 
         changeRole(admin, uid, "CANTEEN");
-        String token = this.token(username);   // 改完角色后登录，拿到的就是 CANTEEN 身份
+        String token = this.token(username);
 
         String orderId = createOrder(token("customer"), anyOnSaleDishId(), 1);
-        assertEquals(200, mockMvc.perform(withToken(post("/orders/" + orderId + "/accept"), token)).andReturn().getResponse().getStatus());
+        assertEquals(200, mockMvc.perform(withToken(post("/orders/" + orderId + "/accept"), token))
+                .andReturn().getResponse().getStatus());
 
         changeRole(admin, uid, "CUSTOMER");
 
@@ -63,7 +61,7 @@ class RoleChangeTest extends ApiTestSupport {
     }
 
     @Test
-    @DisplayName("改成不存在的角色 → 400")
+    @DisplayName("分配不存在的角色 → 400")
     void invalidRoleRejected() throws Exception {
         String username = registerCustomer();
         MvcResult r = changeRole(token("admin"), userId(username), "SUPER_USER");
@@ -85,8 +83,23 @@ class RoleChangeTest extends ApiTestSupport {
         String username = randomName("hack");
         mockMvc.perform(post("/auth/register")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"username\":\"" + username + "\",\"password\":\"123456\",\"role\":\"ADMIN\"}"));
-        String role = jdbcTemplate.queryForObject("SELECT role FROM users WHERE username = ?", String.class, username);
-        assertEquals("CUSTOMER", role);
+                .content("{\"username\":\"" + username + "\",\"password\":\"" + PASSWORD + "\",\"role\":\"ADMIN\"}"));
+
+        String codes = jdbcTemplate.queryForObject(
+                "SELECT GROUP_CONCAT(r.code) FROM users u JOIN user_roles ur ON ur.user_id = u.id "
+                        + "JOIN roles r ON r.id = ur.role_id WHERE u.username = ?", String.class, username);
+        assertEquals("CUSTOMER", codes);
+    }
+
+    @Test
+    @DisplayName("管理员可以给一个人分配多个角色（角色取并集）")
+    void multipleRoles() throws Exception {
+        String username = registerCustomer();
+        int uid = userId(username);
+        MvcResult r = mockMvc.perform(withToken(put("/users/" + uid + "/roles"), token("admin"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"roles\":[\"CUSTOMER\",\"CANTEEN\"]}")).andReturn();
+        assertEquals(200, r.getResponse().getStatus());
+        assertTrue(json(r).get("roles").toString().contains("CANTEEN"));
     }
 }

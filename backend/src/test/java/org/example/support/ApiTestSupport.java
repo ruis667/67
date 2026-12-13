@@ -19,16 +19,14 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 /**
- * 测试基类：提供三个演示账号（admin / canteen / customer）、
- * 登录拿 token、带 token 发请求、读 JSON 这些常用动作。
- *
- * 这三个账号的密码在测试里统一重置为 123456，避免 schema 里的种子数据被人改过。
+ * 测试基类：准备三个演示账号（admin / canteen / customer），密码统一 abc123，
+ * 角色通过 user_roles 关联（和线上同一套 RBAC 表）。
  */
 @SpringBootTest
 @AutoConfigureMockMvc
 public abstract class ApiTestSupport {
 
-    public static final String PASSWORD = "123456";
+    public static final String PASSWORD = "abc123";
 
     @Autowired
     protected MockMvc mockMvc;
@@ -48,25 +46,28 @@ public abstract class ApiTestSupport {
         ensureUser("customer", "CUSTOMER");
     }
 
-    protected void ensureUser(String username, String role) {
-        Integer count = jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM users WHERE username = ?", Integer.class, username);
+    protected void ensureUser(String username, String roleCode) {
         String encoded = passwordEncoder.encode(PASSWORD);
-        if (count != null && count > 0) {
-            jdbcTemplate.update("UPDATE users SET password = ?, role = ? WHERE username = ?", encoded, role, username);
-        } else {
+        Integer id = jdbcTemplate.queryForObject(
+                "SELECT id FROM users WHERE username = ?", Integer.class, username);
+        if (id == null) {
             jdbcTemplate.update(
-                    "INSERT INTO users (username, password, nickname, role) VALUES (?, ?, ?, ?)",
-                    username, encoded, username, role);
+                    "INSERT INTO users (username, password, nickname, enabled) VALUES (?, ?, ?, 1)",
+                    username, encoded, username);
+            id = jdbcTemplate.queryForObject("SELECT id FROM users WHERE username = ?", Integer.class, username);
+        } else {
+            jdbcTemplate.update("UPDATE users SET password = ?, enabled = 1 WHERE id = ?", encoded, id);
         }
+        Integer roleId = jdbcTemplate.queryForObject(
+                "SELECT id FROM roles WHERE code = ?", Integer.class, roleCode);
+        jdbcTemplate.update("DELETE FROM user_roles WHERE user_id = ?", id);
+        jdbcTemplate.update("INSERT INTO user_roles (user_id, role_id) VALUES (?, ?)", id, roleId);
     }
 
-    /** 随机用户名，避免测试之间互相影响 */
     protected String randomName(String prefix) {
         return prefix + "_" + UUID.randomUUID().toString().substring(0, 8);
     }
 
-    /** 注册一个 CUSTOMER 并返回用户名 */
     protected String registerCustomer() throws Exception {
         String username = randomName("stu");
         mockMvc.perform(post("/auth/register")
@@ -99,7 +100,6 @@ public abstract class ApiTestSupport {
         return builder.header("Authorization", "Bearer " + token);
     }
 
-    /** 取当前用户名下的用户 id（做越权测试要用） */
     protected int userId(String username) {
         Integer id = jdbcTemplate.queryForObject("SELECT id FROM users WHERE username = ?", Integer.class, username);
         return id == null ? -1 : id;

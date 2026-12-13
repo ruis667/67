@@ -73,8 +73,8 @@ class OwnershipTest extends ApiTestSupport {
     void changeRoleOfUnknownUser() throws Exception {
         MvcResult r = mockMvc.perform(withToken(
                         org.springframework.test.web.servlet.request.MockMvcRequestBuilders
-                                .put("/users/999999/role"), token("admin"))
-                .contentType("application/json").content("{\"role\":\"CANTEEN\"}")).andReturn();
+                                .put("/users/999999/roles"), token("admin"))
+                .contentType("application/json").content("{\"roles\":[\"CANTEEN\"]}")).andReturn();
         assertEquals(404, r.getResponse().getStatus());
     }
 }
