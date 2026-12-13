@@ -1,9 +1,12 @@
 package org.example.domain;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
+
+import java.util.List;
+
 /**
- * 用户。
- * role 是 RBAC 的角色：CUSTOMER（学生）/ CANTEEN（食堂员工）/ ADMIN（管理员）。
- * 注意：数据库里只存角色，具体权限由 RolePermissions 映射出来（角色 × 权限矩阵）。
+ * 用户。角色不再存在用户表里，而是通过 user_roles 关联（支持一人多角色）。
+ * roles / permissions 是查询时填充的展示字段，不落库。
  */
 public class User {
 
@@ -11,16 +14,11 @@ public class User {
     private String username;
     private String password;
     private String nickname;
-    private String role;
+    private boolean enabled = true;
+    private List<String> roles;
+    private List<String> permissions;
 
     public User() {
-    }
-
-    public User(String username, String password, String nickname, String role) {
-        this.username = username;
-        this.password = password;
-        this.nickname = nickname;
-        this.role = role;
     }
 
     public Integer getId() {
@@ -39,8 +37,8 @@ public class User {
         this.username = username;
     }
 
-    /** 只允许反序列化（注册时传密码），绝不允许序列化输出 —— 防止把密文泄露给前端 */
-    @com.fasterxml.jackson.annotation.JsonProperty(access = com.fasterxml.jackson.annotation.JsonProperty.Access.WRITE_ONLY)
+    /** 只允许反序列化（注册时传密码），绝不序列化输出 */
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     public String getPassword() {
         return password;
     }
@@ -57,16 +55,27 @@ public class User {
         this.nickname = nickname;
     }
 
-    public String getRole() {
-        return role;
+    public boolean isEnabled() {
+        return enabled;
     }
 
-    public void setRole(String role) {
-        this.role = role;
+    public void setEnabled(boolean enabled) {
+        this.enabled = enabled;
     }
 
-    @Override
-    public String toString() {
-        return "User{" + "id=" + id + ", username='" + username + '\'' + ", role='" + role + '\'' + '}';
+    public List<String> getRoles() {
+        return roles;
+    }
+
+    public void setRoles(List<String> roles) {
+        this.roles = roles;
+    }
+
+    public List<String> getPermissions() {
+        return permissions;
+    }
+
+    public void setPermissions(List<String> permissions) {
+        this.permissions = permissions;
     }
 }
