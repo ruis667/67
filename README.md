@@ -298,7 +298,9 @@ mvn jacoco:report                         # 覆盖率报告
 start target/site/jacoco/index.html       # Windows 打开报告
 ```
 
-当前覆盖率（44 个用例）：**行覆盖 82.9%（609/735）· 分支覆盖 60.7%（165/272）**。
+当前覆盖率（51 个用例）：**行覆盖 74.2%（833/1122）· 分支覆盖 49.8%（218/438）· Service 层行覆盖 61.0%**。
+
+![覆盖率报告](docs/screenshots/coverage.png)
 
 ## 十、演示脚本（按评分表逐条）
 
@@ -333,6 +335,8 @@ start target/site/jacoco/index.html       # Windows 打开报告
 | 分页与搜索 | `PaginationSearchTest` |
 
 ## 十一、AI 使用说明
+
+> 完整的核心 prompt 原文见 [docs/prompts.md](docs/prompts.md)（按认证 / RBAC / 状态机三段，各自标注了对应代码与人工修改点）。
 
 - **用了什么**：Claude / DeepSeek 系列大模型（代码助手），用于后端骨架生成、单元测试补全、README 结构与图表草稿。
 - **一条核心 prompt**（原文）：
