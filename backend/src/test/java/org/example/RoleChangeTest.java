@@ -21,7 +21,7 @@ class RoleChangeTest extends ApiTestSupport {
     }
 
     @Test
-    @DisplayName("⭐ CUSTOMER 被改成 CANTEEN：不重新登录，旧 token 立刻能接单")
+    @DisplayName("⭐ CUSTOMER 被改成 MERCHANT：不重新登录，旧 token 立刻能接单")
     void upgradeTakesEffectImmediately() throws Exception {
         String username = registerCustomer();
         String studentToken = token(username);
@@ -33,20 +33,20 @@ class RoleChangeTest extends ApiTestSupport {
         MvcResult before = mockMvc.perform(withToken(post("/orders/" + orderId + "/accept"), studentToken)).andReturn();
         assertEquals(403, before.getResponse().getStatus());
 
-        assertEquals(200, changeRole(admin, uid, "CANTEEN").getResponse().getStatus());
+        assertEquals(200, changeRole(admin, uid, "MERCHANT").getResponse().getStatus());
 
         MvcResult after = mockMvc.perform(withToken(post("/orders/" + orderId + "/accept"), studentToken)).andReturn();
         assertEquals(200, after.getResponse().getStatus(), "改角色后旧 token 没生效，说明权限没有每次重新加载");
     }
 
     @Test
-    @DisplayName("⭐ CANTEEN 被降回 CUSTOMER：旧 token 立刻失去接单权限（403）")
+    @DisplayName("⭐ MERCHANT 被降回 CUSTOMER：旧 token 立刻失去接单权限（403）")
     void downgradeTakesEffectImmediately() throws Exception {
         String username = registerCustomer();
         int uid = userId(username);
         String admin = token("admin");
 
-        changeRole(admin, uid, "CANTEEN");
+        changeRole(admin, uid, "MERCHANT");
         String token = this.token(username);
 
         String orderId = createOrder(token("customer"), anyOnSaleDishId(), 1);
@@ -98,8 +98,8 @@ class RoleChangeTest extends ApiTestSupport {
         int uid = userId(username);
         MvcResult r = mockMvc.perform(withToken(put("/users/" + uid + "/roles"), token("admin"))
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"roles\":[\"CUSTOMER\",\"CANTEEN\"]}")).andReturn();
+                .content("{\"roles\":[\"CUSTOMER\",\"MERCHANT\"]}")).andReturn();
         assertEquals(200, r.getResponse().getStatus());
-        assertTrue(json(r).get("roles").toString().contains("CANTEEN"));
+        assertTrue(json(r).get("roles").toString().contains("MERCHANT"));
     }
 }

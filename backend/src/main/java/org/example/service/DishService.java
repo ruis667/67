@@ -37,16 +37,22 @@ public class DishService {
         if (dish.getStatus() == null || dish.getStatus().isBlank()) {
             dish.setStatus("ON_SALE");
         }
+        if (dish.getStock() == null) {
+            dish.setStock(Dish.UNLIMITED_STOCK);      // 新增菜品默认不限量
+        }
         dishDao.insert(dish);
         return dish;
     }
 
     public Dish update(int id, Dish dish) {
-        get(id);                       // 不存在先 404
+        Dish existing = get(id);       // 不存在先 404
         dish.setId(id);
         validate(dish);
         if (dish.getStatus() == null || dish.getStatus().isBlank()) {
             dish.setStatus("ON_SALE");
+        }
+        if (dish.getStock() == null) {
+            dish.setStock(existing.getStock());       // 没传库存就保持原值，避免被误改成不限量
         }
         dishDao.update(dish);
         return dish;

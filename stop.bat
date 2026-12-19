@@ -1,6 +1,6 @@
 @echo off
 cd /d "%~dp0"
-echo Stopping canteen-order ...
+echo Stopping delivery-order ...
 
 if exist ".run-pid-backend" (
     for /f %%a in (.run-pid-backend) do (

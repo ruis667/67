@@ -14,7 +14,7 @@
 
 ### 1）认证（JWT 注册 / 登录 / 退出）
 
-> 这是一个 Spring Boot 3.5 + Spring Security 6 的食堂点单系统。
+> 这是一个 Spring Boot 3.5 + Spring Security 6 的外卖点单系统。
 > 请实现 JWT 认证：注册（用户名唯一、密码 BCrypt 入库、密码必须含字母和数字）、
 > 登录（失败统一提示「用户名或密码错误」）、退出（把当前 token 的 jti 加入黑名单，
 > 退出后拿旧 token 调任何接口必须 401）。
@@ -38,7 +38,7 @@
 > 支持一人多角色。权限细分到接口级（如 order:create、dish:delete），
 > 在 Controller 上用 @PreAuthorize 校验；权限必须来自数据库，不能写死在代码里。
 > 管理员修改角色权限后，该角色用户**不需要重新登录**，下一次请求就按新权限执行。
-> 另外做数据归属校验：学生只能查看/取消自己的订单，越权返回 403。
+> 另外做数据归属校验：顾客只能查看/取消自己的订单，越权返回 403。
 
 **对应代码**：
 - `security/RbacDao.java`、`dao/RbacDaoImpl.java`
@@ -53,8 +53,8 @@
 
 ### 3）核心业务流程（订单状态机）
 
-> 食堂点单的订单状态：PENDING（待接单）→ ACCEPTED（备餐中）→ COMPLETED（已完成）；
-> PENDING 还可以 REJECTED（驳回，必须填原因）或 CANCELLED（学生取消）。
+> 商家点单的订单状态：PENDING（待接单）→ ACCEPTED（备餐中）→ COMPLETED（已完成）；
+> PENDING 还可以 REJECTED（驳回，必须填原因）或 CANCELLED（顾客取消）。
 > 非法跳转必须被后端拒绝（返回 409），例如把已完成的单再接一次。
 > 金额必须由后端按数据库价格计算，不能信任前端传的 totalAmount；
 > 用条件更新（WHERE status = ?）避免两个员工同时操作同一单。

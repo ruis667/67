@@ -23,7 +23,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * 订单核心业务：下单 → 接单 / 驳回 → 完成，以及学生取消。
+ * 订单核心业务：下单 → 接单 / 驳回 → 完成，以及顾客取消。
  * 状态流转一律走 {@link OrderStatus#canTransition(String, String)}，
  * 非法跳转（例如把已完成的单再驳回）返回 409。
  */
@@ -71,11 +71,15 @@ public class OrderService {
                 throw ApiException.badRequest("菜品不存在：id=" + e.getKey());
             }
             if (!dish.isOnSale()) {
-                throw ApiException.badRequest("菜品已下架：" + dish.getName());
+                throw ApiException.badRequest("菜品已下架或已售罄：" + dish.getName());
             }
             int quantity = e.getValue();
             if (quantity > 99) {
-                throw ApiException.badRequest("单个菜品数量不能超过 99");
+                throw ApiException.badRequest("单个菜品数量不能超过 99 份");
+            }
+            // 扣库存：一条 SQL 完成「够才扣」，两个人同时抢最后一份时不会超卖；不限量的菜跳过
+            if (!dish.isUnlimitedStock() && dishDao.deductStock(dish.getId(), quantity) == 0) {
+                throw ApiException.conflict("菜品库存不足：" + dish.getName() + "，请减少数量或换一道菜");
             }
             OrderItem item = new OrderItem(dish.getId(), dish.getName(), dish.getPrice(), quantity);
             items.add(item);
@@ -90,6 +94,7 @@ public class OrderService {
         order.setStatus(OrderStatus.PENDING);
         order.setTotalAmount(total);
         order.setRemark(req.getRemark());
+        order.setAddress(req.getAddress().trim());
         orderDao.insert(order);
 
         for (OrderItem item : items) {
@@ -117,7 +122,7 @@ public class OrderService {
     }
 
     /**
-     * 查单条：学生只能看自己的，食堂/管理员可以看所有（越权返回 403）。
+     * 查单条：顾客只能看自己的，商家/管理员可以看所有（越权返回 403）。
      */
     public Order get(int orderId, int currentUserId, boolean staff) {
         Order order = orderDao.findById(orderId);
@@ -138,6 +143,8 @@ public class OrderService {
         return transition(orderId, OrderStatus.ACCEPTED, OrderStatus.COMPLETED, null);
     }
 
+    /** 商家驳回待接单订单（必须填原因）；驳回后库存回补 */
+    @Transactional
     public Order reject(int orderId, String reason) {
         if (reason == null || reason.isBlank()) {
             throw ApiException.badRequest("驳回必须填写原因");
@@ -148,7 +155,8 @@ public class OrderService {
         return transition(orderId, OrderStatus.PENDING, OrderStatus.REJECTED, reason.trim());
     }
 
-    /** 学生取消自己的待接单订单 */
+    /** 顾客取消自己的待接单订单；取消后库存回补 */
+    @Transactional
     public Order cancel(int orderId, int userId) {
         Order order = orderDao.findById(orderId);
         if (order == null) {
@@ -164,7 +172,23 @@ public class OrderService {
         if (rows == 0) {
             throw ApiException.conflict("订单状态已被其他操作改变，请刷新后重试");
         }
+        restoreStock(order);
         return orderDao.findById(orderId);
+    }
+
+    /**
+     * 订单被取消 / 驳回时，把占用的库存还回去（不限量的菜品不动）。
+     * 整个方法在 @Transactional 里，还库存失败会连同状态变更一起回滚。
+     */
+    private void restoreStock(Order order) {
+        if (order == null || order.getItems() == null) {
+            return;
+        }
+        for (OrderItem item : order.getItems()) {
+            if (item != null && item.getDishId() != null) {
+                dishDao.restoreStock(item.getDishId(), item.getQuantity());
+            }
+        }
     }
 
     /** 状态机流转的统一出口 */
@@ -179,6 +203,9 @@ public class OrderService {
         int rows = orderDao.updateStatus(orderId, from, to, reason);
         if (rows == 0) {
             throw ApiException.conflict("订单状态已被其他操作改变，请刷新后重试");
+        }
+        if (OrderStatus.REJECTED.equals(to)) {
+            restoreStock(order);       // 驳回 = 这单不做了，库存还回去
         }
         return orderDao.findById(orderId);
     }

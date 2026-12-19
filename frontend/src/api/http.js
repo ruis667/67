@@ -1,7 +1,7 @@
 import axios from 'axios'
 
 // token 存在 localStorage：刷新页面还能自动登录（JWT 无状态，登录态只能由客户端保存）
-export const TOKEN_KEY = 'canteen_token'
+export const TOKEN_KEY = 'merchant_token'
 
 export const getToken = () => localStorage.getItem(TOKEN_KEY) || ''
 export const setToken = (token) => localStorage.setItem(TOKEN_KEY, token)

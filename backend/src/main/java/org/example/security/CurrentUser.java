@@ -33,7 +33,7 @@ public class CurrentUser {
         return get().getId();
     }
 
-    /** 当前用户是否拥有某个权限（用来判断"是不是食堂/管理员"这类身份） */
+    /** 当前用户是否拥有某个权限（用来判断"是不是商家/管理员"这类身份） */
     public boolean has(String authority) {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         return auth != null && auth.getAuthorities().stream()
