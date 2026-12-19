@@ -68,6 +68,7 @@ CREATE TABLE dishes (
     price       DECIMAL(10, 2) NOT NULL,
     description VARCHAR(255),
     status      VARCHAR(20)    NOT NULL DEFAULT 'ON_SALE' COMMENT 'ON_SALE / OFF_SALE',
+    stock       INT            NOT NULL DEFAULT -1 COMMENT '剩余份数；-1 表示不限量，0 表示已售罄',
     created_at  TIMESTAMP      DEFAULT CURRENT_TIMESTAMP,
     updated_at  TIMESTAMP      DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     UNIQUE KEY uk_dishes_name (name),
