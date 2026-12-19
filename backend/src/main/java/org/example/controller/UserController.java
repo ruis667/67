@@ -92,7 +92,7 @@ public class UserController {
         return userService.setEnabled(id, enabled, currentUser.id());
     }
 
-    /** 分配角色：body { "roles": ["CUSTOMER","CANTEEN"] }，覆盖式 */
+    /** 分配角色：body { "roles": ["CUSTOMER","MERCHANT"] }，覆盖式 */
     @PutMapping("/{id}/roles")
     @PreAuthorize("hasAuthority('user:role')")
     public User assignRoles(@PathVariable int id, @RequestBody Map<String, Object> body) {

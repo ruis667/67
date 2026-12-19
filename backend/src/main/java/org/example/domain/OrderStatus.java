@@ -8,10 +8,10 @@ import java.util.Set;
  *
  * <pre>
  *   下单 ──▶ PENDING（待接单）
- *              ├── 食堂接单 ──▶ ACCEPTED（已接单，备餐中）
- *              │                  └── 出餐完成 ──▶ COMPLETED
- *              ├── 食堂驳回 ──▶ REJECTED（带驳回原因）
- *              └── 学生取消 ──▶ CANCELLED
+ *              ├── 商家接单 ──▶ ACCEPTED（已接单，备餐中）
+ *              │                  └── 确认送达 ──▶ COMPLETED
+ *              ├── 商家驳回 ──▶ REJECTED（带驳回原因）
+ *              └── 顾客取消 ──▶ CANCELLED
  * </pre>
  */
 public final class OrderStatus {

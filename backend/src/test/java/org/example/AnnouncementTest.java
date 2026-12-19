@@ -26,7 +26,7 @@ class AnnouncementTest extends ApiTestSupport {
         String admin = token("admin");
         String title = "公告" + randomName("a");
 
-        MvcResult created = createAnn(admin, title, "今天下午食堂检修", "PUBLISHED");
+        MvcResult created = createAnn(admin, title, "今天下午商家检修", "PUBLISHED");
         assertEquals(200, created.getResponse().getStatus());
         JsonNode body = json(created);
         int id = body.get("id").asInt();
@@ -49,14 +49,14 @@ class AnnouncementTest extends ApiTestSupport {
     }
 
     @Test
-    @DisplayName("普通学生只能看，不能发（403）")
+    @DisplayName("普通顾客只能看，不能发（403）")
     void studentCannotCreate() throws Exception {
-        MvcResult r = createAnn(token("customer"), "学生乱发", "不应该成功", "PUBLISHED");
+        MvcResult r = createAnn(token("customer"), "顾客乱发", "不应该成功", "PUBLISHED");
         assertEquals(403, r.getResponse().getStatus());
     }
 
     @Test
-    @DisplayName("隐藏的公告：学生看不到，管理员看得到")
+    @DisplayName("隐藏的公告：顾客看不到，管理员看得到")
     void hiddenAnnouncement() throws Exception {
         String admin = token("admin");
         String title = "隐藏" + randomName("h");
@@ -64,7 +64,7 @@ class AnnouncementTest extends ApiTestSupport {
         int id = json(created).get("id").asInt();
 
         JsonNode studentList = json(getJson("/announcements?keyword=" + title, token(("customer"))));
-        assertEquals(0, studentList.get("total").asInt(), "学生不应该看到隐藏公告");
+        assertEquals(0, studentList.get("total").asInt(), "顾客不应该看到隐藏公告");
 
         JsonNode adminList = json(getJson("/announcements?keyword=" + title, admin));
         assertEquals(1, adminList.get("total").asInt());

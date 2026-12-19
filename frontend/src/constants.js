@@ -8,14 +8,14 @@ export const ORDER_STATUS = {
 }
 
 export const ROLE_TEXT = {
-  CUSTOMER: '学生',
-  CANTEEN: '食堂',
+  CUSTOMER: '顾客',
+  MERCHANT: '商家',
   ADMIN: '管理员'
 }
 
 export const ROLE_TYPE = {
   CUSTOMER: 'info',
-  CANTEEN: 'warning',
+  MERCHANT: 'warning',
   ADMIN: 'danger'
 }
 

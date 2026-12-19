@@ -2,7 +2,7 @@
   <div class="auth-page">
     <div class="auth-card anim-fade-up">
       <h2 class="auth-title">注册</h2>
-      <p class="auth-sub">新用户默认是「学生」角色，管理员可在后台调整</p>
+      <p class="auth-sub">新用户默认是「顾客」角色，管理员可在后台调整</p>
 
       <el-form ref="formRef" :model="form" :rules="rules" label-width="0">
         <el-form-item prop="username">

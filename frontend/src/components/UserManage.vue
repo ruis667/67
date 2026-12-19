@@ -39,7 +39,7 @@
 <script setup>
 import { onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { pageUsers, updateUserRole } from '../api/canteen'
+import { pageUsers, updateUserRole } from '../api/merchant'
 import { ROLE_TEXT, ROLE_TYPE } from '../constants'
 
 const query = reactive({ keyword: '', role: '', page: 1, size: 10 })
