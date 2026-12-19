@@ -4,7 +4,7 @@
       <el-select v-model="query.status" placeholder="全部状态" clearable style="width: 140px">
         <el-option v-for="(v, k) in ORDER_STATUS" :key="k" :label="v.text" :value="k" />
       </el-select>
-      <el-input v-model="query.keyword" placeholder="搜索订单号 / 下单人 / 备注" clearable style="width: 240px"
+      <el-input v-model="query.keyword" placeholder="搜索订单号 / 下单人 / 地址 / 备注" clearable style="width: 240px"
                 @keyup.enter="load" />
       <el-button type="primary" @click="load">查询</el-button>
       <el-button @click="reset">重置</el-button>
@@ -31,6 +31,7 @@
       </el-table-column>
       <el-table-column prop="orderNo" label="订单号" min-width="180" />
       <el-table-column prop="userName" label="下单人" width="110" />
+      <el-table-column prop="address" label="配送地址" min-width="150" show-overflow-tooltip />
       <el-table-column label="内容" min-width="200">
         <template #default="{ row }">
           {{ row.items.map((i) => `${i.dishName}×${i.quantity}`).join('、') }}
@@ -52,7 +53,7 @@
             <el-button size="small" type="danger" plain @click="openReject(row)">驳回</el-button>
           </template>
           <el-button v-else-if="row.status === 'ACCEPTED'" size="small" type="primary"
-                     @click="complete(row)">出餐完成</el-button>
+                     @click="complete(row)">确认送达</el-button>
           <span v-else class="muted">—</span>
         </template>
       </el-table-column>
@@ -75,7 +76,7 @@
 <script setup>
 import { onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
-import { pageAllOrders, acceptOrder, completeOrder, rejectOrder } from '../api/canteen'
+import { pageAllOrders, acceptOrder, completeOrder, rejectOrder } from '../api/merchant'
 import { ORDER_STATUS, statusText, statusType } from '../constants'
 
 const query = reactive({ status: '', keyword: '', page: 1, size: 5 })
@@ -122,7 +123,7 @@ const action = async (fn, row, msg) => {
 }
 
 const accept = (row) => action(acceptOrder, row, '已接单')
-const complete = (row) => action(completeOrder, row, '已出餐')
+const complete = (row) => action(completeOrder, row, '已送达')
 
 const openReject = (row) => {
   rejectTarget.value = row

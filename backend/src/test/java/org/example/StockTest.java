@@ -34,7 +34,7 @@ class StockTest extends ApiTestSupport {
     private MvcResult order(String token, int dishId, int quantity) throws Exception {
         return mockMvc.perform(withToken(post("/orders"), token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"items\":[{\"dishId\":" + dishId + ",\"quantity\":" + quantity + "}]}"))
+                        .content("{\"items\":[{\"dishId\":" + dishId + ",\"quantity\":" + quantity + "}],\"address\":\"测试地址\"}"))
                 .andReturn();
     }
 
@@ -76,7 +76,7 @@ class StockTest extends ApiTestSupport {
     }
 
     @Test
-    @DisplayName("学生取消待接单订单后，库存恢复")
+    @DisplayName("顾客取消待接单订单后，库存恢复")
     void cancelRestoresStock() throws Exception {
         int dishId = newDish(5);
         String token = customerToken();
@@ -90,13 +90,13 @@ class StockTest extends ApiTestSupport {
     }
 
     @Test
-    @DisplayName("食堂驳回订单后，库存恢复")
+    @DisplayName("商家驳回订单后，库存恢复")
     void rejectRestoresStock() throws Exception {
         int dishId = newDish(4);
         String orderId = createOrder(customerToken(), dishId, 3);
         assertEquals(1, stock(dishId));
 
-        MvcResult r = mockMvc.perform(withToken(post("/orders/" + orderId + "/reject"), token("canteen"))
+        MvcResult r = mockMvc.perform(withToken(post("/orders/" + orderId + "/reject"), token("merchant"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"reason\":\"菜品售罄\"}"))
                 .andReturn();
@@ -123,7 +123,7 @@ class StockTest extends ApiTestSupport {
     void failedOrderRollsBackEarlierDeductions() throws Exception {
         int okDish = newDish(5);
         int shortDish = newDish(1);
-        String body = "{\"items\":[{\"dishId\":" + okDish + ",\"quantity\":2},{\"dishId\":" + shortDish + ",\"quantity\":2}]}";
+        String body = "{\"items\":[{\"dishId\":" + okDish + ",\"quantity\":2},{\"dishId\":" + shortDish + ",\"quantity\":2}],\"address\":\"测试地址\"}";
 
         MvcResult r = mockMvc.perform(withToken(post("/orders"), customerToken())
                 .contentType(MediaType.APPLICATION_JSON).content(body)).andReturn();

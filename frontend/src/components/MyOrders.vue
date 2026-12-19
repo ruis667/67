@@ -4,7 +4,7 @@
       <el-select v-model="query.status" placeholder="全部状态" clearable style="width: 140px">
         <el-option v-for="(v, k) in ORDER_STATUS" :key="k" :label="v.text" :value="k" />
       </el-select>
-      <el-input v-model="query.keyword" placeholder="搜索订单号 / 备注" clearable style="width: 220px"
+      <el-input v-model="query.keyword" placeholder="搜索订单号 / 备注 / 地址" clearable style="width: 220px"
                 @keyup.enter="load" />
       <el-button type="primary" @click="load">查询</el-button>
       <el-button @click="reset">重置</el-button>
@@ -24,6 +24,7 @@
                 <template #default="{ row: it }">￥{{ Number(it.subtotal).toFixed(2) }}</template>
               </el-table-column>
             </el-table>
+            <div class="detail-line" v-if="row.address">配送地址：{{ row.address }}</div>
             <div class="detail-line" v-if="row.remark">备注：{{ row.remark }}</div>
             <div class="detail-line reject" v-if="row.rejectReason">驳回原因：{{ row.rejectReason }}</div>
           </div>
@@ -61,7 +62,7 @@
 <script setup>
 import { onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { pageMyOrders, cancelOrder } from '../api/canteen'
+import { pageMyOrders, cancelOrder } from '../api/merchant'
 import { ORDER_STATUS, statusText, statusType } from '../constants'
 
 const query = reactive({ status: '', keyword: '', page: 1, size: 5 })

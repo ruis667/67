@@ -29,7 +29,7 @@ class OrderFlowTest extends ApiTestSupport {
 
         MvcResult r = mockMvc.perform(withToken(post("/orders"), token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"items\":[{\"dishId\":" + dishId + ",\"quantity\":2}],\"remark\":\"少放辣\"}"))
+                        .content("{\"items\":[{\"dishId\":" + dishId + ",\"quantity\":2}],\"remark\":\"少放辣\",\"address\":\"测试地址 1 号楼 101\"}"))
                 .andReturn();
         JsonNode body = json(r);
         assertEquals(200, r.getResponse().getStatus(), body.toString());
@@ -40,17 +40,17 @@ class OrderFlowTest extends ApiTestSupport {
     }
 
     @Test
-    @DisplayName("完整流程：PENDING → ACCEPTED（食堂接单）→ COMPLETED（出餐）")
+    @DisplayName("完整流程：PENDING → ACCEPTED（商家接单）→ COMPLETED（送达）")
     void fullFlow() throws Exception {
         String token = customerToken();
         String orderId = createOrder(token, anyOnSaleDishId(), 1);
-        String canteen = token("canteen");
+        String merchant = token("merchant");
 
-        MvcResult accept = mockMvc.perform(withToken(post("/orders/" + orderId + "/accept"), canteen)).andReturn();
+        MvcResult accept = mockMvc.perform(withToken(post("/orders/" + orderId + "/accept"), merchant)).andReturn();
         assertEquals(200, accept.getResponse().getStatus());
         assertEquals("ACCEPTED", json(accept).get("status").asText());
 
-        MvcResult complete = mockMvc.perform(withToken(post("/orders/" + orderId + "/complete"), canteen)).andReturn();
+        MvcResult complete = mockMvc.perform(withToken(post("/orders/" + orderId + "/complete"), merchant)).andReturn();
         assertEquals(200, complete.getResponse().getStatus());
         assertEquals("COMPLETED", json(complete).get("status").asText());
     }
@@ -59,13 +59,13 @@ class OrderFlowTest extends ApiTestSupport {
     @DisplayName("驳回必须填原因：不填 400，填了变成 REJECTED 且原因入库")
     void rejectRequiresReason() throws Exception {
         String orderId = createOrder(customerToken(), anyOnSaleDishId(), 1);
-        String canteen = token("canteen");
+        String merchant = token("merchant");
 
-        MvcResult noReason = mockMvc.perform(withToken(post("/orders/" + orderId + "/reject"), canteen)
+        MvcResult noReason = mockMvc.perform(withToken(post("/orders/" + orderId + "/reject"), merchant)
                 .contentType(MediaType.APPLICATION_JSON).content("{}")).andReturn();
         assertEquals(400, noReason.getResponse().getStatus());
 
-        MvcResult ok = mockMvc.perform(withToken(post("/orders/" + orderId + "/reject"), canteen)
+        MvcResult ok = mockMvc.perform(withToken(post("/orders/" + orderId + "/reject"), merchant)
                 .contentType(MediaType.APPLICATION_JSON).content("{\"reason\":\"今天没有这道菜了\"}")).andReturn();
         assertEquals(200, ok.getResponse().getStatus());
         assertEquals("REJECTED", json(ok).get("status").asText());
@@ -76,7 +76,7 @@ class OrderFlowTest extends ApiTestSupport {
     @DisplayName("非法状态跳转：待接单不能直接完成（409）")
     void cannotCompletePending() throws Exception {
         String orderId = createOrder(customerToken(), anyOnSaleDishId(), 1);
-        MvcResult r = mockMvc.perform(withToken(post("/orders/" + orderId + "/complete"), token("canteen"))).andReturn();
+        MvcResult r = mockMvc.perform(withToken(post("/orders/" + orderId + "/complete"), token("merchant"))).andReturn();
         assertEquals(409, r.getResponse().getStatus());
     }
 
@@ -84,16 +84,16 @@ class OrderFlowTest extends ApiTestSupport {
     @DisplayName("非法状态跳转：已完成的单不能再接单（409）")
     void cannotAcceptCompleted() throws Exception {
         String orderId = createOrder(customerToken(), anyOnSaleDishId(), 1);
-        String canteen = token("canteen");
-        mockMvc.perform(withToken(post("/orders/" + orderId + "/accept"), canteen)).andReturn();
-        mockMvc.perform(withToken(post("/orders/" + orderId + "/complete"), canteen)).andReturn();
+        String merchant = token("merchant");
+        mockMvc.perform(withToken(post("/orders/" + orderId + "/accept"), merchant)).andReturn();
+        mockMvc.perform(withToken(post("/orders/" + orderId + "/complete"), merchant)).andReturn();
 
-        MvcResult again = mockMvc.perform(withToken(post("/orders/" + orderId + "/accept"), canteen)).andReturn();
+        MvcResult again = mockMvc.perform(withToken(post("/orders/" + orderId + "/accept"), merchant)).andReturn();
         assertEquals(409, again.getResponse().getStatus());
     }
 
     @Test
-    @DisplayName("学生只能取消「待接单」的订单；已接单后取消 → 409")
+    @DisplayName("顾客只能取消「待接单」的订单；已接单后取消 → 409")
     void cancelRules() throws Exception {
         String token = customerToken();
         String pending = createOrder(token, anyOnSaleDishId(), 1);
@@ -102,7 +102,7 @@ class OrderFlowTest extends ApiTestSupport {
         assertEquals("CANCELLED", json(ok).get("status").asText());
 
         String accepted = createOrder(token, anyOnSaleDishId(), 1);
-        mockMvc.perform(withToken(post("/orders/" + accepted + "/accept"), token("canteen"))).andReturn();
+        mockMvc.perform(withToken(post("/orders/" + accepted + "/accept"), token("merchant"))).andReturn();
         MvcResult conflict = mockMvc.perform(withToken(post("/orders/" + accepted + "/cancel"), token)).andReturn();
         assertEquals(409, conflict.getResponse().getStatus());
     }
