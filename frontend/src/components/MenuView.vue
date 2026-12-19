@@ -21,6 +21,13 @@
               <template #default="{ row }">￥{{ Number(row.price).toFixed(2) }}</template>
             </el-table-column>
             <el-table-column prop="description" label="描述" min-width="160" show-overflow-tooltip />
+            <el-table-column label="库存" width="100">
+              <template #default="{ row }">
+                <span v-if="row.stock === -1">不限量</span>
+                <span v-else-if="row.stock === 0" class="sold-out">已售罄</span>
+                <span v-else>剩 {{ row.stock }} 份</span>
+              </template>
+            </el-table-column>
             <el-table-column label="状态" width="90">
               <template #default="{ row }">
                 <el-tag :type="row.status === 'ON_SALE' ? 'success' : 'info'" size="small">
@@ -30,7 +37,7 @@
             </el-table-column>
             <el-table-column label="操作" width="100" fixed="right">
               <template #default="{ row }">
-                <el-button size="small" type="primary" :disabled="row.status !== 'ON_SALE'"
+                <el-button size="small" type="primary" :disabled="row.status !== 'ON_SALE' || row.soldOut"
                            @click="add(row)">加入</el-button>
               </template>
             </el-table-column>
@@ -205,6 +212,9 @@ onMounted(load)
   margin: 14px 0;
   text-align: right;
   font-size: 14px;
+}
+.sold-out {
+  color: #909399;
 }
 .money {
   color: #f56c6c;
