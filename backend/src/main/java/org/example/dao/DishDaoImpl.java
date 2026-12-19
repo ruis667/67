@@ -34,7 +34,7 @@ public class DishDaoImpl implements DishDao {
             args.add(category.trim());
         }
         if (onlyOnSale) {
-            w.append(" AND status = 'ON_SALE'");
+            w.append(" AND status = 'ON_SALE' AND stock <> 0");
         }
         return w.toString();
     }
@@ -72,22 +72,41 @@ public class DishDaoImpl implements DishDao {
     @Override
     public int insert(Dish dish) {
         return jdbcTemplate.update(
-                "INSERT INTO dishes (name, category, price, description, status) VALUES (?, ?, ?, ?, ?)",
+                "INSERT INTO dishes (name, category, price, description, status, stock) VALUES (?, ?, ?, ?, ?, ?)",
                 dish.getName(), dish.getCategory(), dish.getPrice(), dish.getDescription(),
-                dish.getStatus() == null ? "ON_SALE" : dish.getStatus());
+                dish.getStatus() == null ? "ON_SALE" : dish.getStatus(), stockOf(dish));
     }
 
     @Override
     public int update(Dish dish) {
         return jdbcTemplate.update(
-                "UPDATE dishes SET name = ?, category = ?, price = ?, description = ?, status = ? WHERE id = ?",
+                "UPDATE dishes SET name = ?, category = ?, price = ?, description = ?, status = ?, stock = ? WHERE id = ?",
                 dish.getName(), dish.getCategory(), dish.getPrice(), dish.getDescription(),
-                dish.getStatus(), dish.getId());
+                dish.getStatus(), stockOf(dish), dish.getId());
     }
 
     @Override
     public int delete(int id) {
         return jdbcTemplate.update("DELETE FROM dishes WHERE id = ?", id);
+    }
+
+    @Override
+    public int deductStock(int id, int quantity) {
+        return jdbcTemplate.update(
+                "UPDATE dishes SET stock = stock - ? WHERE id = ? AND stock >= ?",
+                quantity, id, quantity);
+    }
+
+    @Override
+    public int restoreStock(int id, int quantity) {
+        return jdbcTemplate.update(
+                "UPDATE dishes SET stock = stock + ? WHERE id = ? AND stock >= 0",
+                quantity, id);
+    }
+
+    /** 没传 stock 时按不限量处理 */
+    private int stockOf(Dish dish) {
+        return dish.getStock() == null ? Dish.UNLIMITED_STOCK : dish.getStock();
     }
 
     /** 供单元测试 / 演示脚本用：直接数一下在售菜品 */
