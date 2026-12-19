@@ -86,7 +86,7 @@ class PaginationSearchTest extends ApiTestSupport {
     void orderStatusFilter() throws Exception {
         String token = token(registerCustomer());
         String orderId = createOrder(token, anyOnSaleDishId(), 1);
-        mockMvc.perform(withToken(post("/orders/" + orderId + "/accept"), token("canteen")));
+        mockMvc.perform(withToken(post("/orders/" + orderId + "/accept"), token("merchant")));
 
         JsonNode accepted = json(getJson("/orders/my?status=ACCEPTED&size=50", token));
         for (JsonNode item : accepted.get("items")) {

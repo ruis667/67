@@ -13,7 +13,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 class OwnershipTest extends ApiTestSupport {
 
     @Test
-    @DisplayName("学生 A 的订单，学生 B 看不到（403）")
+    @DisplayName("顾客 A 的订单，顾客 B 看不到（403）")
     void otherStudentCannotReadOrder() throws Exception {
         String tokenA = token(registerCustomer());
         String tokenB = token(registerCustomer());
@@ -24,7 +24,7 @@ class OwnershipTest extends ApiTestSupport {
     }
 
     @Test
-    @DisplayName("学生 B 不能取消学生 A 的订单（403）")
+    @DisplayName("顾客 B 不能取消顾客 A 的订单（403）")
     void otherStudentCannotCancelOrder() throws Exception {
         String tokenA = token(registerCustomer());
         String tokenB = token(registerCustomer());
@@ -35,15 +35,15 @@ class OwnershipTest extends ApiTestSupport {
     }
 
     @Test
-    @DisplayName("食堂 / 管理员可以看任意订单（200）")
+    @DisplayName("商家 / 管理员可以看任意订单（200）")
     void staffCanReadAnyOrder() throws Exception {
         String orderId = createOrder(token(registerCustomer()), anyOnSaleDishId(), 1);
-        assertEquals(200, getJson("/orders/" + orderId, token("canteen")).getResponse().getStatus());
+        assertEquals(200, getJson("/orders/" + orderId, token("merchant")).getResponse().getStatus());
         assertEquals(200, getJson("/orders/" + orderId, token("admin")).getResponse().getStatus());
     }
 
     @Test
-    @DisplayName("学生看不到「全部订单」列表（403），只能看自己的")
+    @DisplayName("顾客看不到「全部订单」列表（403），只能看自己的")
     void customerCannotListAllOrders() throws Exception {
         assertEquals(403, getJson("/orders", token("customer")).getResponse().getStatus());
         assertEquals(200, getJson("/orders/my", token("customer")).getResponse().getStatus());
@@ -72,7 +72,7 @@ class OwnershipTest extends ApiTestSupport {
         MvcResult r = mockMvc.perform(withToken(
                         org.springframework.test.web.servlet.request.MockMvcRequestBuilders
                                 .put("/users/999999/roles"), token("admin"))
-                .contentType("application/json").content("{\"roles\":[\"CANTEEN\"]}")).andReturn();
+                .contentType("application/json").content("{\"roles\":[\"MERCHANT\"]}")).andReturn();
         assertEquals(404, r.getResponse().getStatus());
     }
 }

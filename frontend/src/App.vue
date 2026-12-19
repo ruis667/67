@@ -10,7 +10,7 @@
     <el-header class="header">
       <div class="brand">
         <span class="logo">🍚</span>
-        <span>食堂点单系统</span>
+        <span>外卖点单系统</span>
       </div>
 
       <nav class="tabs">
@@ -71,7 +71,7 @@ const primaryRole = computed(() => {
 
 // 按权限生成导航：有权限才显示
 const tabs = computed(() => {
-  const list = [{ name: 'menu', label: '点餐', component: MenuView }]
+  const list = [{ name: 'menu', label: '点单', component: MenuView }]
   if (can('order:read:self')) list.push({ name: 'mine', label: '我的订单', component: MyOrders })
   if (can('order:read:all')) list.push({ name: 'manage', label: '订单管理', component: OrderManage })
   if (can('dish:create')) list.push({ name: 'dishes', label: '菜品管理', component: DishManage })

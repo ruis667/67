@@ -21,7 +21,7 @@ public class HealthController {
     public Map<String, Object> health() {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("status", "UP");
-        body.put("service", "canteen-order");
+        body.put("service", "delivery-order");
         body.put("version", VERSION);
         body.put("time", LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")));
         return body;

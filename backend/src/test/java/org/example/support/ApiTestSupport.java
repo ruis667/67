@@ -20,7 +20,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 /**
- * 测试基类：准备三个演示账号（admin / canteen / customer），密码统一 abc123，
+ * 测试基类：准备三个演示账号（admin / merchant / customer），密码统一 abc123，
  * 角色通过 user_roles 关联（和线上同一套 RBAC 表）。
  */
 @SpringBootTest
@@ -44,7 +44,7 @@ public abstract class ApiTestSupport {
     @BeforeEach
     void ensureDemoAccounts() {
         ensureUser("admin", "ADMIN");
-        ensureUser("canteen", "CANTEEN");
+        ensureUser("merchant", "MERCHANT");
         ensureUser("customer", "CUSTOMER");
     }
 
@@ -127,7 +127,7 @@ public abstract class ApiTestSupport {
     protected String createOrder(String token, int dishId, int quantity) throws Exception {
         MvcResult r = mockMvc.perform(withToken(post("/orders"), token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"items\":[{\"dishId\":" + dishId + ",\"quantity\":" + quantity + "}],\"remark\":\"少放辣\"}"))
+                        .content("{\"items\":[{\"dishId\":" + dishId + ",\"quantity\":" + quantity + "}],\"remark\":\"少放辣\",\"address\":\"测试地址 1 号楼 101\"}"))
                 .andReturn();
         return json(r).get("id").asText();
     }

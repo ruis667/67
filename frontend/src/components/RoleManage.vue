@@ -31,7 +31,7 @@
 <script setup>
 import { onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
-import { listRoles, listPermissions, updateRolePermissions } from '../api/canteen'
+import { listRoles, listPermissions, updateRolePermissions } from '../api/merchant'
 
 const roles = ref([])
 const allPermissions = ref([])

@@ -40,23 +40,23 @@ class RbacTest extends ApiTestSupport {
     }
 
     @Test
-    @DisplayName("CANTEEN 不能新增菜品（403）")
-    void canteenCannotCreateDish() throws Exception {
-        MvcResult r = mockMvc.perform(withToken(post("/dishes"), token("canteen"))
+    @DisplayName("MERCHANT 不能新增菜品（403）")
+    void merchantCannotCreateDish() throws Exception {
+        MvcResult r = mockMvc.perform(withToken(post("/dishes"), token("merchant"))
                 .contentType(MediaType.APPLICATION_JSON).content(DISH_JSON)).andReturn();
         assertEquals(403, r.getResponse().getStatus());
     }
 
     @Test
-    @DisplayName("CANTEEN 可以看全部订单（200）")
-    void canteenCanListAllOrders() throws Exception {
-        assertEquals(200, getJson("/orders", token("canteen")).getResponse().getStatus());
+    @DisplayName("MERCHANT 可以看全部订单（200）")
+    void merchantCanListAllOrders() throws Exception {
+        assertEquals(200, getJson("/orders", token("merchant")).getResponse().getStatus());
     }
 
     @Test
-    @DisplayName("CANTEEN 不能管理用户（403）")
-    void canteenCannotManageUsers() throws Exception {
-        assertEquals(403, getJson("/users", token("canteen")).getResponse().getStatus());
+    @DisplayName("MERCHANT 不能管理用户（403）")
+    void merchantCannotManageUsers() throws Exception {
+        assertEquals(403, getJson("/users", token("merchant")).getResponse().getStatus());
     }
 
     @Test

@@ -1,4 +1,4 @@
-# frontend · 食堂点单系统（Vue 3 + Element Plus）
+# frontend · 外卖点单系统（Vue 3 + Element Plus）
 
 完整说明见仓库根目录的 [README](../README.md)。
 
@@ -23,12 +23,12 @@ src/
 ├── api/
 │   ├── http.js       # axios 实例：自动带 Authorization、401 自动回登录页
 │   ├── auth.js       # 登录 / 注册 / 退出 / 当前用户
-│   └── canteen.js    # 菜品、订单、用户管理接口
+│   └── merchant.js    # 菜品、订单、用户管理接口
 ├── components/
 │   ├── Login.vue / Register.vue
-│   ├── MenuView.vue    # 点餐（搜索 + 分页 + 购物车）
+│   ├── MenuView.vue    # 点单（搜索 + 分页 + 购物车）
 │   ├── MyOrders.vue    # 我的订单（筛选、取消）
-│   ├── OrderManage.vue # 订单管理（接单 / 出餐 / 驳回）
+│   ├── OrderManage.vue # 订单管理（接单 / 送达 / 驳回）
 │   ├── DishManage.vue  # 菜品管理（增删改、上下架）
 │   └── UserManage.vue  # 用户管理（改角色，即时生效）
 ├── constants.js      # 订单状态、角色文案

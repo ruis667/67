@@ -19,10 +19,10 @@ import org.springframework.context.annotation.Configuration;
 public class OpenApiConfig {
 
     @Bean
-    public OpenAPI canteenOpenApi() {
+    public OpenAPI merchantOpenApi() {
         return new OpenAPI()
                 .info(new Info()
-                        .title("食堂点单系统 API")
+                        .title("外卖点单系统 API")
                         .version("v1")
                         .description("Vue 3 + Spring Boot 3 前后端分离课程作业。"
                                 + "认证：JWT；权限：RBAC（角色-权限存数据库）。"

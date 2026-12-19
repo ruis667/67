@@ -1,4 +1,4 @@
--- 食堂点单系统 · 建表脚本
+-- 外卖点单系统 · 建表脚本
 -- 用法：mysql -uroot -p springtest < schema.sql && mysql -uroot -p springtest < data.sql
 -- 注意：会重建全部表（课程作业，重跑即回到干净状态）
 
@@ -28,7 +28,7 @@ CREATE TABLE users (
 -- ---------- 角色（RBAC 表 2/5） ----------
 CREATE TABLE roles (
     id          INT AUTO_INCREMENT PRIMARY KEY,
-    code        VARCHAR(30)  NOT NULL UNIQUE COMMENT 'ADMIN / CANTEEN / CUSTOMER',
+    code        VARCHAR(30)  NOT NULL UNIQUE COMMENT 'ADMIN / MERCHANT / CUSTOMER',
     name        VARCHAR(50)  NOT NULL,
     description VARCHAR(255),
     created_at  TIMESTAMP    DEFAULT CURRENT_TIMESTAMP
@@ -83,6 +83,7 @@ CREATE TABLE orders (
     status        VARCHAR(20)    NOT NULL DEFAULT 'PENDING',
     total_amount  DECIMAL(10, 2) NOT NULL DEFAULT 0,
     remark        VARCHAR(255),
+    address       VARCHAR(200)   COMMENT '配送地址（下单必填，由接口校验）',
     reject_reason VARCHAR(255),
     created_at    TIMESTAMP      DEFAULT CURRENT_TIMESTAMP,
     updated_at    TIMESTAMP      DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
