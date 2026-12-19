@@ -17,7 +17,7 @@
 | `____` | 后端 · 认证与安全 | Spring Security 配置、JWT 签发/校验/注销黑名单、BCrypt、异常处理 |
 | `____` | 后端 · 业务 | 菜品/订单 DAO 与 Service、订单状态机、分页搜索、RBAC 权限矩阵 |
 | `____` | 前端 | Vue 3 + Element Plus 页面、axios 拦截器、按权限渲染菜单、购物车与订单操作 |
-| `____` | 测试与文档 | 44 个后端测试、JaCoCo 覆盖率、README / 演示脚本 |
+| `____` | 测试与文档 | 62 个后端测试、JaCoCo 覆盖率、README / 演示脚本 |
 
 > 分工表按评分要求与「演示顺序」一致：先讲架构与 RBAC，再演示认证、权限、业务、测试。
 
@@ -60,7 +60,7 @@
 | 后端 | Spring Boot 3.5、Spring Security 6.5、Spring JDBC（JdbcTemplate） |
 | 认证 | JWT（jjwt 0.12.3，HS512）+ BCrypt 密码加密 + 注销黑名单 |
 | 数据库 | MySQL 5.7（utf8mb4） |
-| 测试 | JUnit 5 + MockMvc（44 个用例）+ JaCoCo 覆盖率 |
+| 测试 | JUnit 5 + MockMvc（62 个用例）+ JaCoCo 覆盖率 |
 
 ## 四、系统架构图
 
@@ -120,6 +120,7 @@ erDiagram
         decimal price
         varchar description
         varchar status "ON_SALE/OFF_SALE"
+        int stock "剩余份数，-1 不限量"
     }
     ORDERS {
         int id PK
@@ -215,11 +216,11 @@ stateDiagram-v2
 | POST | `/auth/logout` | 登录 | 注销（当前 token 进黑名单，之后 401） |
 | GET | `/auth/current` | 登录 | 当前用户、角色、权限 |
 | GET | `/dishes?keyword=&category=&page=&size=&onSaleOnly=` | `dish:read` | 菜品分页 + 搜索 |
-| GET | `/dishes/{id}` | `dish:read` | 菜品详情 |
+| GET | `/dishes/{id}` | `dish:read` | 菜品详情（含 `stock`、`soldOut`） |
 | POST | `/dishes` | `dish:create` | 新增菜品 |
-| PUT | `/dishes/{id}` | `dish:update` | 修改 / 上下架 |
+| PUT | `/dishes/{id}` | `dish:update` | 修改 / 上下架 / 设置库存（不传 `stock` 则保持原值） |
 | DELETE | `/dishes/{id}` | `dish:delete` | 删除菜品 |
-| POST | `/orders` | `order:create` | 下单（金额由后端按数据库价格计算） |
+| POST | `/orders` | `order:create` | 下单（金额由后端按数据库价格计算；扣库存，不足返回 409） |
 | GET | `/orders/my?status=&keyword=&page=&size=` | `order:read:self` | 我的订单 |
 | GET | `/orders?status=&keyword=&page=&size=` | `order:read:all` | 全部订单 |
 | GET | `/orders/{id}` | 本人或 `order:read:all` | 订单详情（看别人的 → 403） |
@@ -311,12 +312,12 @@ npm run dev                # http://localhost:3000，已代理 /restCase2 → 80
 
 ```bash
 cd backend
-mvn test                                  # 44 个用例
+mvn test                                  # 62 个用例
 mvn jacoco:report                         # 覆盖率报告
 start target/site/jacoco/index.html       # Windows 打开报告
 ```
 
-当前覆盖率（51 个用例）：**行覆盖 74.2%（833/1122）· 分支覆盖 49.8%（218/438）· Service 层行覆盖 61.0%**。
+当前覆盖率（62 个用例）：**行覆盖 76.5%（904/1182）· 分支覆盖 52.1%（252/484）· Service 层行覆盖 64.5%**。
 
 ![覆盖率报告](docs/screenshots/coverage.png)
 
@@ -337,7 +338,7 @@ start target/site/jacoco/index.html       # Windows 打开报告
 | 业务 | 学生取消已接单的订单 | **409**（非法状态跳转被后端拒绝） |
 | 业务 | 下单时把数量改成 0 / 999 | **400**（非法输入被后端拒绝） |
 | 业务 | 菜品列表翻页、搜索「红烧」 | 分页与搜索生效 |
-| 测试 | `mvn test` 现场跑 | 44 个用例全绿 |
+| 测试 | `mvn test` 现场跑 | 62 个用例全绿 |
 | 测试 | 打开 `target/site/jacoco/index.html` | 覆盖率报告 |
 | AI | 见下一节 | — |
 
@@ -368,17 +369,24 @@ start target/site/jacoco/index.html       # Windows 打开报告
 ## 十二、已知限制 / 可以继续做的
 
 1. token 黑名单存在内存里，重启服务即清空（真实项目应放 Redis，并设置与 token 相同的过期时间）。
-2. 库存与售罄：目前用「下架」表示售罄，没有按份数扣减库存。
-3. 支付、取餐号、档口多窗口、消息通知属于加分项方向，当前版本未实现。
-4. 前端未做移动端适配（当前按桌面/平板布局）。
+2. 支付、取餐号、档口多窗口、消息通知属于加分项方向，当前版本未实现。
+3. 前端未做移动端适配（当前按桌面/平板布局）。
+
+### 库存规则
+
+- 菜品的 `stock` 表示剩余份数：`-1` 为不限量，`0` 为已售罄；售罄的菜不出现在「只看在售」列表里，也不能下单。
+- 下单时按份数扣库存，库存不足返回 **409**；取消、驳回订单时库存自动回补；接单、出餐完成后库存不再回补。
+- 扣库存用一条带条件的 `UPDATE`（`stock >= quantity`）完成，并发下单不会超卖。
+- 管理员可在「菜品管理」里修改库存；修改菜品时不传 `stock` 则保持原值。
+
 ## 十三、功能清单（按角色）
 
 | 角色 | 已实现功能 | 主要接口 |
 | --- | --- | --- |
 | 游客 | 注册、登录 | `/auth/register`、`/auth/login` |
-| 学生 CUSTOMER | 看菜单（分页/搜索/只看在售）、加入购物车下单、我的订单（状态筛选、分页）、取消待接单订单、查看公告 | `/dishes`、`/orders`、`/orders/my`、`/orders/{id}/cancel`、`/announcements` |
+| 学生 CUSTOMER | 看菜单（分页/搜索/只看在售）、看库存（售罄的菜不能点）、加入购物车下单、我的订单（状态筛选、分页）、取消待接单订单、查看公告 | `/dishes`、`/orders`、`/orders/my`、`/orders/{id}/cancel`、`/announcements` |
 | 食堂 CANTEEN | 全部订单（状态/关键字筛选）、接单、出餐完成、驳回（必填原因）、查看公告 | `/orders`、`/orders/{id}/accept|complete|reject` |
-| 管理员 ADMIN | 上述全部 + 菜品增删改与上下架、用户管理（增删改、禁用、分配多角色）、角色管理（增删改、分配权限）、公告发布/隐藏/删除、接口文档 | `/dishes`、`/users`、`/roles`、`/announcements`、`/swagger-ui/**` |
+| 管理员 ADMIN | 上述全部 + 菜品增删改、上下架与库存、用户管理（增删改、禁用、分配多角色）、角色管理（增删改、分配权限）、公告发布/隐藏/删除、接口文档 | `/dishes`、`/users`、`/roles`、`/announcements`、`/swagger-ui/**` |
 | 所有人 | 退出登录（旧 token 立即失效）、当前用户与权限、健康检查 | `/auth/logout`、`/auth/current`、`/health` |
 
 > 未实现/已知问题见上一节「已知限制」。

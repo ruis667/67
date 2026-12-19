@@ -18,6 +18,13 @@
         <template #default="{ row }">￥{{ Number(row.price).toFixed(2) }}</template>
       </el-table-column>
       <el-table-column prop="description" label="描述" min-width="160" show-overflow-tooltip />
+      <el-table-column label="库存" width="100">
+        <template #default="{ row }">
+          <span v-if="row.stock === -1">不限量</span>
+          <span v-else-if="row.stock === 0" class="sold-out">已售罄</span>
+          <span v-else>剩 {{ row.stock }} 份</span>
+        </template>
+      </el-table-column>
       <el-table-column label="状态" width="90">
         <template #default="{ row }">
           <el-tag :type="row.status === 'ON_SALE' ? 'success' : 'info'" size="small">
@@ -55,6 +62,10 @@
         <el-form-item label="描述">
           <el-input v-model="form.description" type="textarea" :rows="2" maxlength="255" show-word-limit />
         </el-form-item>
+        <el-form-item label="库存">
+          <el-input-number v-model="form.stock" :min="-1" :max="99999" :step="10" style="width: 100%" />
+          <div class="stock-tip">填剩余份数，卖完自动显示「已售罄」；填 -1 表示不限量</div>
+        </el-form-item>
         <el-form-item label="状态">
           <el-radio-group v-model="form.status">
             <el-radio value="ON_SALE">在售</el-radio>
@@ -85,7 +96,7 @@ const loading = ref(false)
 const dialogVisible = ref(false)
 const saving = ref(false)
 const formRef = ref(null)
-const form = reactive({ id: null, name: '', category: '', price: 10, description: '', status: 'ON_SALE' })
+const form = reactive({ id: null, name: '', category: '', price: 10, description: '', status: 'ON_SALE', stock: -1 })
 
 const rules = {
   name: [{ required: true, message: '请输入菜品名称', trigger: 'blur' }],
@@ -110,12 +121,12 @@ const onPageChange = (p) => {
 }
 
 const openCreate = () => {
-  Object.assign(form, { id: null, name: '', category: '', price: 10, description: '', status: 'ON_SALE' })
+  Object.assign(form, { id: null, name: '', category: '', price: 10, description: '', status: 'ON_SALE', stock: -1 })
   dialogVisible.value = true
 }
 
 const openEdit = (row) => {
-  Object.assign(form, { ...row, price: Number(row.price) })
+  Object.assign(form, { ...row, price: Number(row.price), stock: row.stock ?? -1 })
   dialogVisible.value = true
 }
 
@@ -133,7 +144,8 @@ const save = async () => {
       category: form.category,
       price: form.price,
       description: form.description,
-      status: form.status
+      status: form.status,
+      stock: form.stock
     }
     if (form.id) {
       await updateDish(form.id, payload)
@@ -189,5 +201,14 @@ onMounted(load)
 .pager {
   margin-top: 14px;
   justify-content: flex-end;
+}
+.sold-out {
+  color: #909399;
+}
+.stock-tip {
+  margin-top: 4px;
+  font-size: 12px;
+  color: #909399;
+  line-height: 1.4;
 }
 </style>
