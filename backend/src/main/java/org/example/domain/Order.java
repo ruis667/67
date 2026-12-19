@@ -16,6 +16,7 @@ public class Order {
     private String status;
     private BigDecimal totalAmount;
     private String remark;
+    private String address;
     private String rejectReason;
     private String createdAt;
     private List<OrderItem> items;
@@ -77,6 +78,14 @@ public class Order {
 
     public void setRemark(String remark) {
         this.remark = remark;
+    }
+
+    public String getAddress() {
+        return address;
+    }
+
+    public void setAddress(String address) {
+        this.address = address;
     }
 
     public String getRejectReason() {

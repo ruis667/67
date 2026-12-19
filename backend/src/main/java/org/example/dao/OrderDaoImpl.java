@@ -30,13 +30,14 @@ public class OrderDaoImpl implements OrderDao {
         KeyHolder keyHolder = new GeneratedKeyHolder();
         int rows = jdbcTemplate.update(con -> {
             PreparedStatement ps = con.prepareStatement(
-                    "INSERT INTO orders (order_no, user_id, status, total_amount, remark) VALUES (?, ?, ?, ?, ?)",
+                    "INSERT INTO orders (order_no, user_id, status, total_amount, remark, address) VALUES (?, ?, ?, ?, ?, ?)",
                     Statement.RETURN_GENERATED_KEYS);
             ps.setString(1, order.getOrderNo());
             ps.setInt(2, order.getUserId());
             ps.setString(3, order.getStatus());
             ps.setBigDecimal(4, order.getTotalAmount());
             ps.setString(5, order.getRemark());
+            ps.setString(6, order.getAddress());
             return ps;
         }, keyHolder);
         Number key = keyHolder.getKey();
@@ -72,6 +73,7 @@ public class OrderDaoImpl implements OrderDao {
                         o.setStatus(rs.getString("status"));
                         o.setTotalAmount(rs.getBigDecimal("total_amount"));
                         o.setRemark(rs.getString("remark"));
+                        o.setAddress(rs.getString("address"));
                         o.setRejectReason(rs.getString("reject_reason"));
                         o.setCreatedAt(rs.getString("created_at_text"));
                         return o;
@@ -101,8 +103,9 @@ public class OrderDaoImpl implements OrderDao {
             args.add(status.trim());
         }
         if (keyword != null && !keyword.isBlank()) {
-            w.append(" AND (o.order_no LIKE ? OR o.remark LIKE ? OR u.username LIKE ?)");
+            w.append(" AND (o.order_no LIKE ? OR o.remark LIKE ? OR o.address LIKE ? OR u.username LIKE ?)");
             String like = "%" + keyword.trim() + "%";
+            args.add(like);
             args.add(like);
             args.add(like);
             args.add(like);
@@ -127,6 +130,7 @@ public class OrderDaoImpl implements OrderDao {
                     o.setStatus(rs.getString("status"));
                     o.setTotalAmount(rs.getBigDecimal("total_amount"));
                     o.setRemark(rs.getString("remark"));
+                        o.setAddress(rs.getString("address"));
                     o.setRejectReason(rs.getString("reject_reason"));
                     o.setCreatedAt(rs.getString("created_at_text"));
                     return o;
