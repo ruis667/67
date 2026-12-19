@@ -15,7 +15,7 @@ import java.util.List;
 
 /**
  * 每次请求都按「数据库里的角色 + 角色权限」现算 authorities：
- *   ROLE_ADMIN / ROLE_CANTEEN / ROLE_CUSTOMER  —— 角色
+ *   ROLE_ADMIN / ROLE_MERCHANT / ROLE_CUSTOMER  —— 角色
  *   order:create / dish:delete …               —— 权限（来自 role_permissions）
  * 所以管理员改了角色权限，用户下一次请求就按新权限执行，不需要重新登录。
  */

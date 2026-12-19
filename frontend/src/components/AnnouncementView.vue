@@ -5,7 +5,7 @@
                 @keyup.enter="load" />
       <el-button type="primary" @click="load">查询</el-button>
       <el-button v-if="canManage" type="success" :icon="Plus" @click="openCreate">发布公告</el-button>
-      <span class="tip" v-if="!canManage">公告由食堂 / 管理员发布</span>
+      <span class="tip" v-if="!canManage">公告由商家 / 管理员发布</span>
     </div>
 
     <el-empty v-if="!loading && !list.length" description="暂时没有公告" />
@@ -55,7 +55,7 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus } from '@element-plus/icons-vue'
-import { pageAnnouncements, createAnnouncement, updateAnnouncement, deleteAnnouncement } from '../api/canteen'
+import { pageAnnouncements, createAnnouncement, updateAnnouncement, deleteAnnouncement } from '../api/merchant'
 
 const props = defineProps({ permissions: { type: Array, default: () => [] } })
 const canManage = computed(() => props.permissions.includes('announcement:manage'))

@@ -1,8 +1,8 @@
 <template>
   <div class="auth-page">
     <div class="auth-card anim-fade-up">
-      <h2 class="auth-title">食堂点单系统</h2>
-      <p class="auth-sub">登录后开始点餐</p>
+      <h2 class="auth-title">外卖点单系统</h2>
+      <p class="auth-sub">登录后开始点单</p>
 
       <el-form ref="formRef" :model="form" :rules="rules" label-width="0" @keyup.enter="submit">
         <el-form-item prop="username">
@@ -23,7 +23,7 @@
       </div>
 
       <div class="auth-tip">
-        演示账号：admin / canteen / customer，密码都是 abc123
+        演示账号：admin / merchant / customer，密码都是 abc123
       </div>
     </div>
   </div>

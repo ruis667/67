@@ -23,7 +23,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * 订单核心业务：下单 → 接单 / 驳回 → 完成，以及学生取消。
+ * 订单核心业务：下单 → 接单 / 驳回 → 完成，以及顾客取消。
  * 状态流转一律走 {@link OrderStatus#canTransition(String, String)}，
  * 非法跳转（例如把已完成的单再驳回）返回 409。
  */
@@ -94,6 +94,7 @@ public class OrderService {
         order.setStatus(OrderStatus.PENDING);
         order.setTotalAmount(total);
         order.setRemark(req.getRemark());
+        order.setAddress(req.getAddress().trim());
         orderDao.insert(order);
 
         for (OrderItem item : items) {
@@ -121,7 +122,7 @@ public class OrderService {
     }
 
     /**
-     * 查单条：学生只能看自己的，食堂/管理员可以看所有（越权返回 403）。
+     * 查单条：顾客只能看自己的，商家/管理员可以看所有（越权返回 403）。
      */
     public Order get(int orderId, int currentUserId, boolean staff) {
         Order order = orderDao.findById(orderId);
@@ -142,7 +143,7 @@ public class OrderService {
         return transition(orderId, OrderStatus.ACCEPTED, OrderStatus.COMPLETED, null);
     }
 
-    /** 食堂驳回待接单订单（必须填原因）；驳回后库存回补 */
+    /** 商家驳回待接单订单（必须填原因）；驳回后库存回补 */
     @Transactional
     public Order reject(int orderId, String reason) {
         if (reason == null || reason.isBlank()) {
@@ -154,7 +155,7 @@ public class OrderService {
         return transition(orderId, OrderStatus.PENDING, OrderStatus.REJECTED, reason.trim());
     }
 
-    /** 学生取消自己的待接单订单；取消后库存回补 */
+    /** 顾客取消自己的待接单订单；取消后库存回补 */
     @Transactional
     public Order cancel(int orderId, int userId) {
         Order order = orderDao.findById(orderId);

@@ -70,7 +70,9 @@
             </div>
           </div>
 
-          <el-input v-model="remark" placeholder="备注：少放辣 / 打包带走…" maxlength="200" show-word-limit
+          <el-input v-model="address" placeholder="配送地址（必填）：例如 3 号楼 502" maxlength="200" show-word-limit
+                    style="margin-top: 12px" />
+          <el-input v-model="remark" placeholder="备注：少放辣 / 不要香菜…" maxlength="200" show-word-limit
                     style="margin-top: 12px" />
 
           <div class="cart-total">
@@ -90,7 +92,7 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { Minus, Plus } from '@element-plus/icons-vue'
-import { pageDishes, createOrder } from '../api/canteen'
+import { pageDishes, createOrder } from '../api/merchant'
 
 const emit = defineEmits(['ordered'])
 
@@ -102,6 +104,7 @@ const loading = ref(false)
 
 const cart = ref([])
 const remark = ref('')
+const address = ref('')
 const submitting = ref(false)
 
 const totalAmount = computed(() =>
@@ -145,17 +148,22 @@ const dec = (item) => {
 const clear = () => {
   cart.value = []
   remark.value = ''
+  address.value = ''
 }
 
 const submit = async () => {
+  if (!address.value.trim()) {
+    return ElMessage.warning('请填写配送地址')
+  }
   submitting.value = true
   try {
     const payload = {
       items: cart.value.map((i) => ({ dishId: i.dishId, quantity: i.quantity })),
-      remark: remark.value
+      remark: remark.value,
+      address: address.value.trim()
     }
     const { data } = await createOrder(payload)
-    ElMessage.success(`下单成功，订单号 ${data.orderNo}，合计 ￥${Number(data.totalAmount).toFixed(2)}`)
+    ElMessage.success(`下单成功，订单号 ${data.orderNo}，合计 ￥${Number(data.totalAmount).toFixed(2)}，配送至：${data.address}`)
     clear()
     emit('ordered')
   } catch (error) {

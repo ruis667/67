@@ -2,8 +2,8 @@
   <el-card shadow="never" class="game-card">
     <div class="game-head">
       <div>
-        <h3>🍳 食堂大厨 · 10 秒上菜</h3>
-        <p class="sub">管理员专属小游戏：点中菜就算上菜一份，点空扣一分，看你能上几份。</p>
+        <h3>🍳 外卖急单 · 10 秒打包</h3>
+        <p class="sub">管理员专属小游戏：点中菜就算打包一份，点空扣一分，看你能上几份。</p>
       </div>
       <div class="scoreboard">
         <div class="score-item">
@@ -37,7 +37,7 @@
 
       <div class="overlay" v-if="finished">
         <div class="result">
-          <div class="result-title">{{ score >= 15 ? '🏆 上菜神速！' : score >= 8 ? '👍 还行，算个熟练工' : '😅 手有点慢哦' }}</div>
+          <div class="result-title">{{ score >= 15 ? '🏆 打包神速！' : score >= 8 ? '👍 还行，算个熟练工' : '😅 手有点慢哦' }}</div>
           <div class="result-score">{{ score }} 份 / 10 秒</div>
           <el-button type="primary" size="large" @click="start">再来一局</el-button>
         </div>
@@ -58,7 +58,7 @@ const EMOJIS = ['🍚', '🍜', '🍗', '🥗', '🍲', '🧋', '🥟', '🍤']
 const DURATION = 10
 
 const score = ref(0)
-const best = ref(Number(localStorage.getItem('canteen_game_best') || 0))
+const best = ref(Number(localStorage.getItem('merchant_game_best') || 0))
 const timeLeft = ref(DURATION)
 const playing = ref(false)
 const finished = ref(false)
@@ -109,7 +109,7 @@ const end = () => {
   dish.value = null
   if (score.value > best.value) {
     best.value = score.value
-    localStorage.setItem('canteen_game_best', String(score.value))
+    localStorage.setItem('merchant_game_best', String(score.value))
   }
 }
 

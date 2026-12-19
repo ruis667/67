@@ -1,12 +1,12 @@
--- 食堂点单系统 · 种子数据（可重复执行：全部使用 INSERT IGNORE）
+-- 外卖点单系统 · 种子数据（可重复执行：全部使用 INSERT IGNORE）
 -- 用法：mysql -uroot -p springtest < data.sql（在 schema.sql 之后执行）
 -- 演示账号（密码 abc123）由应用启动时 DemoDataSeeder 用 BCrypt 生成，见 README
 
 -- ---------- 角色 ----------
 INSERT IGNORE INTO roles (code, name, description) VALUES
 ('ADMIN',    '管理员',   '系统管理员：菜品/公告/用户/角色管理 + 订单管理'),
-('CANTEEN',  '食堂员工', '接单、出餐、驳回'),
-('CUSTOMER', '学生',     '点餐、查看与取消自己的订单');
+('MERCHANT',  '商家', '接单、送达、驳回'),
+('CUSTOMER', '顾客',     '点单、查看与取消自己的订单');
 
 -- ---------- 权限 ----------
 INSERT IGNORE INTO permissions (code, name) VALUES
@@ -18,7 +18,7 @@ INSERT IGNORE INTO permissions (code, name) VALUES
 ('order:read:self','查看自己的订单'),
 ('order:read:all', '查看全部订单'),
 ('order:accept',   '接单'),
-('order:complete', '出餐完成'),
+('order:complete', '确认送达'),
 ('order:reject',   '驳回订单'),
 ('order:cancel',   '取消自己的订单'),
 ('announcement:read',   '查看公告'),
@@ -35,7 +35,7 @@ SELECT r.id, p.id FROM roles r CROSS JOIN permissions p WHERE r.code = 'ADMIN';
 
 INSERT IGNORE INTO role_permissions (role_id, permission_id)
 SELECT r.id, p.id FROM roles r, permissions p
-WHERE r.code = 'CANTEEN'
+WHERE r.code = 'MERCHANT'
   AND p.code IN ('dish:read','order:read:all','order:accept','order:complete','order:reject','announcement:read');
 
 INSERT IGNORE INTO role_permissions (role_id, permission_id)
@@ -43,7 +43,7 @@ SELECT r.id, p.id FROM roles r, permissions p
 WHERE r.code = 'CUSTOMER'
   AND p.code IN ('dish:read','order:create','order:read:self','order:cancel','announcement:read');
 
--- ---------- 菜品（一个像样的食堂菜单；stock = 剩余份数，-1 表示不限量） ----------
+-- ---------- 菜品（一个像样的商家菜单；stock = 剩余份数，-1 表示不限量） ----------
 INSERT IGNORE INTO dishes (name, category, price, description, status, stock) VALUES
 ('红烧肉',       '荤菜', 15.00, '慢炖两小时，肥而不腻',       'ON_SALE', 50),
 ('宫保鸡丁',     '荤菜', 13.00, '鸡腿肉丁配花生，微辣',       'ON_SALE', 50),

@@ -6,7 +6,7 @@ rem ============ 1. 后端端口：优先复用已在运行的本项目后端 ==
 set "APP_PORT="
 set /a p=8080
 :scan_backend
-curl -s --max-time 1 "http://localhost:%p%/restCase2/health" | findstr /C:"canteen-order" >nul
+curl -s --max-time 1 "http://localhost:%p%/restCase2/health" | findstr /C:"delivery-order" >nul
 if not errorlevel 1 goto reuse_backend
 set /a p+=1
 if %p% LEQ 8095 goto scan_backend
@@ -33,7 +33,7 @@ echo [2/3] waiting for backend ...
 set /a tries=0
 :waitbackend
 ping -n 4 127.0.0.1 >nul
-curl -s --max-time 3 "http://localhost:%APP_PORT%/restCase2/health" | findstr /C:"canteen-order" >nul
+curl -s --max-time 3 "http://localhost:%APP_PORT%/restCase2/health" | findstr /C:"delivery-order" >nul
 if not errorlevel 1 goto backend_ready
 set /a tries+=1
 if %tries% GEQ 45 goto backend_timeout
@@ -93,7 +93,7 @@ echo.
 echo ==========================================
 echo   backend : http://localhost:%APP_PORT%/restCase2
 echo   frontend: http://localhost:%FRONTEND_PORT%
-echo   accounts: admin / canteen / customer   (abc123)
+echo   accounts: admin / merchant / customer   (abc123)
 echo   logs    : logs\backend.log  logs\frontend.log
 echo   stop    : double click stop.bat
 echo ==========================================

@@ -85,7 +85,7 @@
 import { onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus } from '@element-plus/icons-vue'
-import { pageDishes, createDish, updateDish, deleteDish } from '../api/canteen'
+import { pageDishes, createDish, updateDish, deleteDish } from '../api/merchant'
 
 const categories = ['荤菜', '素菜', '汤品', '主食', '饮品']
 const query = reactive({ keyword: '', category: '', page: 1, size: 8 })

@@ -1,4 +1,4 @@
-# 食堂点单系统 · Docker Compose 一键启动（MySQL + 后端 + 前端）
+# 外卖点单系统 · Docker Compose 一键启动（MySQL + 后端 + 前端）
 #
 # 用法：
 #   docker compose up -d --build
@@ -9,7 +9,7 @@
 services:
   mysql:
     image: mysql:5.7
-    container_name: canteen-mysql
+    container_name: merchant-mysql
     environment:
       MYSQL_ROOT_PASSWORD: ***REMOVED-CRED***
       MYSQL_DATABASE: springtest
@@ -18,7 +18,7 @@ services:
     volumes:
       - ./backend/src/main/resources/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
       - ./backend/src/main/resources/data.sql:/docker-entrypoint-initdb.d/02-data.sql:ro
-      - canteen-mysql-data:/var/lib/mysql
+      - merchant-mysql-data:/var/lib/mysql
     ports:
       - "3307:3306"
     healthcheck:
@@ -29,7 +29,7 @@ services:
 
   backend:
     build: ./backend
-    container_name: canteen-backend
+    container_name: merchant-backend
     environment:
       DB_URL: jdbc:mysql://mysql:3306/springtest?characterEncoding=utf8&allowPublicKeyRetrieval=true&useSSL=false
       DB_USERNAME: root
@@ -43,11 +43,11 @@ services:
 
   frontend:
     build: ./frontend
-    container_name: canteen-frontend
+    container_name: merchant-frontend
     depends_on:
       - backend
     ports:
       - "3000:80"
 
 volumes:
-  canteen-mysql-data:
+  merchant-mysql-data:
