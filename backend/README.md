@@ -1,4 +1,4 @@
-# backend · 食堂点单系统（Spring Boot 3）
+# backend · 外卖点单系统（Spring Boot 3）
 
 完整说明见仓库根目录的 [README](../README.md)。
 
@@ -23,9 +23,9 @@ mvn spring-boot:run
 
 | 账号 | 密码 | 角色 |
 | --- | --- | --- |
-| admin | 123456 | ADMIN |
-| canteen | 123456 | CANTEEN |
-| customer | 123456 | CUSTOMER |
+| admin | abc123 | ADMIN |
+| merchant | abc123 | MERCHANT |
+| customer | abc123 | CUSTOMER |
 
 ## 代码结构
 
