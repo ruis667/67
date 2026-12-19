@@ -282,10 +282,13 @@ docker compose up -d --build
 
 ```bash
 mysql -uroot -p -e "CREATE DATABASE IF NOT EXISTS springtest DEFAULT CHARACTER SET utf8mb4;"
-mysql -uroot -p springtest < backend/src/main/resources/schema.sql
+mysql -uroot -p --default-character-set=utf8mb4 springtest < backend/src/main/resources/schema.sql
+mysql -uroot -p --default-character-set=utf8mb4 springtest < backend/src/main/resources/data.sql
 ```
 
-然后改 `backend/src/main/resources/application.properties` 里的数据库账号密码。
+默认连接 `root / ***REMOVED-CRED***`。如果本机 MySQL 密码不同，把 `backend/src/main/resources/application.properties` 里的数据库密码改成你的（或设置环境变量 `DB_PASSWORD`）。
+
+> Windows 下务必带 `--default-character-set=utf8mb4`，否则中文种子数据会按 GBK 解读成乱码。
 
 ### 2. 后端
 
@@ -294,7 +297,7 @@ cd backend
 mvn spring-boot:run        # 8080，前缀 /restCase2
 ```
 
-启动时会由 `DemoDataSeeder` 自动创建 `admin / canteen / customer` 三个演示账号（密码 123456）。
+启动时会由 `DemoDataSeeder` 自动创建 `admin / canteen / customer` 三个演示账号（密码 `abc123`）。
 
 ### 3. 前端
 
