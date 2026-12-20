@@ -46,7 +46,7 @@
         </template>
       </el-table-column>
       <el-table-column prop="createdAt" label="下单时间" width="170" />
-      <el-table-column label="操作" width="220" fixed="right">
+      <el-table-column label="操作" width="290" fixed="right">
         <template #default="{ row }">
           <template v-if="row.status === 'PENDING'">
             <el-button size="small" type="success" @click="accept(row)">接单</el-button>
@@ -54,7 +54,9 @@
           </template>
           <el-button v-else-if="row.status === 'ACCEPTED'" size="small" type="primary"
                      @click="complete(row)">确认送达</el-button>
-          <span v-else class="muted">—</span>
+          <el-badge class="chat-badge" :value="unreadOf(row.id)" :hidden="!unreadOf(row.id)" :max="99">
+            <el-button size="small" @click="openChat(row)">留言</el-button>
+          </el-badge>
         </template>
       </el-table-column>
     </el-table>
@@ -70,6 +72,8 @@
         <el-button type="danger" :loading="rejecting" @click="confirmReject">确认驳回</el-button>
       </template>
     </el-dialog>
+
+    <OrderChat v-model="chatVisible" :order-id="chatOrder?.id" :title="chatTitle" @read="load" />
   </el-card>
 </template>
 
@@ -77,12 +81,25 @@
 import { onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { pageAllOrders, acceptOrder, completeOrder, rejectOrder } from '../api/merchant'
+import OrderChat from './OrderChat.vue'
+import { unreadOf } from '../store/unread'
 import { ORDER_STATUS, statusText, statusType } from '../constants'
 
 const query = reactive({ status: '', keyword: '', page: 1, size: 5 })
 const orders = ref([])
 const total = ref(0)
 const loading = ref(false)
+
+// 留言窗口：点「留言」时记住是哪笔订单
+const chatVisible = ref(false)
+const chatOrder = ref(null)
+const chatTitle = ref('订单留言')
+
+const openChat = (row) => {
+  chatOrder.value = row
+  chatTitle.value = `订单留言 · ${row.userName || '顾客'} · ${row.orderNo}`
+  chatVisible.value = true
+}
 
 const rejectVisible = ref(false)
 const rejectReason = ref('')
@@ -176,5 +193,8 @@ onMounted(load)
 }
 .muted {
   color: #c0c4cc;
+}
+.chat-badge {
+  margin-left: 10px;
 }
 </style>

@@ -21,6 +21,8 @@ INSERT IGNORE INTO permissions (code, name) VALUES
 ('order:complete', '确认送达'),
 ('order:reject',   '驳回订单'),
 ('order:cancel',   '取消自己的订单'),
+('message:read',   '查看订单留言'),
+('message:send',   '发送订单留言'),
 ('announcement:read',   '查看公告'),
 ('announcement:manage', '发布/修改/删除公告'),
 ('user:read',      '查看用户'),
@@ -36,12 +38,14 @@ SELECT r.id, p.id FROM roles r CROSS JOIN permissions p WHERE r.code = 'ADMIN';
 INSERT IGNORE INTO role_permissions (role_id, permission_id)
 SELECT r.id, p.id FROM roles r, permissions p
 WHERE r.code = 'MERCHANT'
-  AND p.code IN ('dish:read','order:read:all','order:accept','order:complete','order:reject','announcement:read');
+  AND p.code IN ('dish:read','order:read:all','order:accept','order:complete','order:reject','announcement:read',
+                 'message:read','message:send');
 
 INSERT IGNORE INTO role_permissions (role_id, permission_id)
 SELECT r.id, p.id FROM roles r, permissions p
 WHERE r.code = 'CUSTOMER'
-  AND p.code IN ('dish:read','order:create','order:read:self','order:cancel','announcement:read');
+  AND p.code IN ('dish:read','order:create','order:read:self','order:cancel','announcement:read',
+                 'message:read','message:send');
 
 -- ---------- 菜品（一个像样的商家菜单；stock = 剩余份数，-1 表示不限量） ----------
 INSERT IGNORE INTO dishes (name, category, price, description, status, stock) VALUES
