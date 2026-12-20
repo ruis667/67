@@ -20,4 +20,16 @@ public interface OrderDao {
 
     /** 条件更新：只有当前状态等于 fromStatus 才会改，返回 0 表示被别人抢先改过（并发安全） */
     int updateStatus(int id, String fromStatus, String toStatus, String rejectReason);
+
+    /** 外卖员工作台：商家已接单（备餐中）的全部订单，先下单的排前面 */
+    List<Order> findAccepted();
+
+    /**
+     * 外卖员抢单：只有「备餐中且还没有人接」的订单才会写入 riderId。
+     * 两个外卖员同时点接单时，数据库保证只有一个成功（返回 1），另一个返回 0。
+     */
+    int assignRider(int id, int riderId);
+
+    /** 外卖员确认送达：只有「这单是我的、且仍是备餐中」才会变成已完成 */
+    int deliverByRider(int id, int riderId);
 }

@@ -27,6 +27,15 @@ export const rejectOrder = (id, reason) => http.post(`/orders/${id}/reject`, { r
 
 export const cancelOrder = (id) => http.post(`/orders/${id}/cancel`)
 
+/* ---------------- 外卖员配送 ---------------- */
+
+// { available: 可接的配送订单, mine: 我接的配送订单 }
+export const deliverableOrders = () => http.get('/orders/deliverable')
+
+export const grabOrder = (id) => http.post(`/orders/${id}/grab`)
+
+export const deliverOrder = (id) => http.post(`/orders/${id}/deliver`)
+
 /* ---------------- 订单留言（客服） ---------------- */
 
 export const listOrderMessages = (id) => http.get(`/orders/${id}/messages`)

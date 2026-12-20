@@ -6,7 +6,8 @@
 INSERT IGNORE INTO roles (code, name, description) VALUES
 ('ADMIN',    '管理员',   '系统管理员：菜品/公告/用户/角色管理 + 订单管理'),
 ('MERCHANT',  '商家', '接单、送达、驳回'),
-('CUSTOMER', '顾客',     '点单、查看与取消自己的订单');
+('CUSTOMER', '顾客',     '点单、查看与取消自己的订单'),
+('RIDER',    '外卖员',   '接配送单、确认送达、在订单下与顾客和商家沟通');
 
 -- ---------- 权限 ----------
 INSERT IGNORE INTO permissions (code, name) VALUES
@@ -21,6 +22,9 @@ INSERT IGNORE INTO permissions (code, name) VALUES
 ('order:complete', '确认送达'),
 ('order:reject',   '驳回订单'),
 ('order:cancel',   '取消自己的订单'),
+('order:read:deliver', '查看待配送订单'),
+('order:grab',    '接配送单'),
+('order:deliver', '外卖员确认送达'),
 ('message:read',   '查看订单留言'),
 ('message:send',   '发送订单留言'),
 ('announcement:read',   '查看公告'),
@@ -45,6 +49,12 @@ INSERT IGNORE INTO role_permissions (role_id, permission_id)
 SELECT r.id, p.id FROM roles r, permissions p
 WHERE r.code = 'CUSTOMER'
   AND p.code IN ('dish:read','order:create','order:read:self','order:cancel','announcement:read',
+                 'message:read','message:send');
+
+INSERT IGNORE INTO role_permissions (role_id, permission_id)
+SELECT r.id, p.id FROM roles r, permissions p
+WHERE r.code = 'RIDER'
+  AND p.code IN ('order:read:deliver','order:grab','order:deliver','announcement:read',
                  'message:read','message:send');
 
 -- ---------- 菜品（一个像样的商家菜单；stock = 剩余份数，-1 表示不限量） ----------

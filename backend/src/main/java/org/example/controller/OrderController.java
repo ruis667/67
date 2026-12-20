@@ -10,10 +10,11 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.Map;
 
 /**
- * 订单：顾客下单/查自己的/取消；商家接单/完成/驳回；管理员两者都能做。
+ * 订单：顾客下单/查自己的/取消；商家接单/驳回；外卖员接配送单/确认送达；管理员全都能做。
  * 具体能不能做由 @PreAuthorize 上的「权限」决定（RBAC），
  * 而「这条订单是不是你的」由 Service 里的归属校验兜底（越权 403）。
  */
@@ -87,5 +88,28 @@ public class OrderController {
     @PreAuthorize("hasAuthority('order:cancel')")
     public Order cancel(@PathVariable int id) {
         return orderService.cancel(id, currentUser.id());
+    }
+
+    // ===================== 外卖员配送 =====================
+
+    /** 外卖员工作台：{ available: 可接的配送订单, mine: 我接的配送订单 } */
+    @GetMapping("/deliverable")
+    @PreAuthorize("hasAuthority('order:read:deliver')")
+    public Map<String, List<Order>> deliverable() {
+        return orderService.deliverable(currentUser.id());
+    }
+
+    /** 外卖员接配送单 */
+    @PostMapping("/{id}/grab")
+    @PreAuthorize("hasAuthority('order:grab')")
+    public Order grab(@PathVariable int id) {
+        return orderService.grab(id, currentUser.id());
+    }
+
+    /** 外卖员确认送达 */
+    @PostMapping("/{id}/deliver")
+    @PreAuthorize("hasAuthority('order:deliver')")
+    public Order deliver(@PathVariable int id) {
+        return orderService.deliver(id, currentUser.id());
     }
 }

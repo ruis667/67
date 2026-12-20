@@ -11,10 +11,11 @@ export const login = async (username, password) => {
   return data
 }
 
-// 注册（新用户一律是 CUSTOMER，角色只能由管理员改）
-export const register = (username, password, nickname) => {
+// 注册（默认是 CUSTOMER；可选注册成外卖员 RIDER；商家/管理员只能由管理员在后台分配）
+export const register = (username, password, nickname, registerAs) => {
   const body = { username, password }
   if (nickname) body.nickname = nickname
+  if (registerAs) body.registerAs = registerAs
   return http.post('/auth/register', body)
 }
 
