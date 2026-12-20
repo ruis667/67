@@ -1,9 +1,11 @@
 package org.example;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import org.example.dao.OrderMessageDao;
 import org.example.support.ApiTestSupport;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MvcResult;
 
@@ -16,6 +18,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
  */
 @DisplayName("订单留言：发留言、看留言、越权拦截、未读数")
 class OrderMessageTest extends ApiTestSupport {
+
+    @Autowired
+    private OrderMessageDao messageDao;
 
     private MvcResult send(String token, String orderId, String content) throws Exception {
         return mockMvc.perform(withToken(post("/orders/" + orderId + "/messages"), token)
@@ -154,5 +159,34 @@ class OrderMessageTest extends ApiTestSupport {
         MvcResult r = mockMvc.perform(get("/orders/" + orderId + "/messages")).andReturn();
 
         assertEquals(401, r.getResponse().getStatus());
+    }
+
+    @Test
+    @DisplayName("已读位置只往后推进：重复打开留言不会丢失已读状态，也不会被更早的位置覆盖")
+    void readPositionOnlyMovesForward() throws Exception {
+        String customer = token("customer");
+        String merchant = token("merchant");
+        String orderId = createOrder(customer, anyOnSaleDishId(), 1);
+        int merchantId = userId("merchant");
+
+        send(customer, orderId, "麻烦快一点");
+        list(merchant, orderId);                       // 第一次：写入商家的已读位置
+        assertEquals(0, unreadOf(merchant, orderId));
+
+        send(customer, orderId, "不要辣");
+        assertEquals(1, unreadOf(merchant, orderId));
+        list(merchant, orderId);                       // 第二次：已有记录，走「只往后推」的分支
+        assertEquals(0, unreadOf(merchant, orderId));
+
+        // 已读位置被更早的位置再次标记时，不能把已读状态改回去
+        Integer before = jdbcTemplate.queryForObject(
+                "SELECT last_read_id FROM order_message_reads WHERE order_id = ? AND user_id = ?",
+                Integer.class, Integer.parseInt(orderId), merchantId);
+        messageDao.markRead(Integer.parseInt(orderId), merchantId, 1);
+        Integer after = jdbcTemplate.queryForObject(
+                "SELECT last_read_id FROM order_message_reads WHERE order_id = ? AND user_id = ?",
+                Integer.class, Integer.parseInt(orderId), merchantId);
+        assertEquals(before, after, "已读位置不应倒退");
+        assertEquals(0, unreadOf(merchant, orderId), "更早的已读位置不应使未读数变回大于 0");
     }
 }

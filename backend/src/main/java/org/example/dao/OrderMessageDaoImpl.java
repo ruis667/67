@@ -61,11 +61,13 @@ public class OrderMessageDaoImpl implements OrderMessageDao {
 
     @Override
     public void markRead(int orderId, int userId, int lastReadId) {
-        // 已有记录就只往后推，不能把已读位置往回退
+        // 已有记录就只往后推，不能把已读位置往回退。
+        // 写法要保持 MySQL 5.7 兼容：不能用 8.0.19 才支持的行别名（VALUES (...) AS 别名），
+        // 这里把新位置作为参数再传一次，5.7 / 8.0 都能执行。
         jdbcTemplate.update(
-                "INSERT INTO order_message_reads (order_id, user_id, last_read_id) VALUES (?, ?, ?) AS fresh "
-                        + "ON DUPLICATE KEY UPDATE last_read_id = GREATEST(order_message_reads.last_read_id, fresh.last_read_id)",
-                orderId, userId, lastReadId);
+                "INSERT INTO order_message_reads (order_id, user_id, last_read_id) VALUES (?, ?, ?) "
+                        + "ON DUPLICATE KEY UPDATE last_read_id = GREATEST(last_read_id, ?)",
+                orderId, userId, lastReadId, lastReadId);
     }
 
     @Override

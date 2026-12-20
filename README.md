@@ -65,7 +65,7 @@
 | 后端 | Spring Boot 3.5、Spring Security 6.5、Spring JDBC（JdbcTemplate） |
 | 认证 | JWT（jjwt 0.12.3，HS512）+ BCrypt 密码加密 + 注销黑名单 |
 | 数据库 | MySQL 5.7（utf8mb4） |
-| 测试 | JUnit 5 + MockMvc（86 个用例）+ JaCoCo 覆盖率 |
+| 测试 | JUnit 5 + MockMvc（87 个用例）+ JaCoCo 覆盖率 |
 
 ## 四、系统架构图
 
@@ -369,14 +369,40 @@ npm run dev                # http://localhost:3000，已代理 /restCase2 → 80
 
 ### 4. 测试与覆盖率
 
+**先建测试库（只做一次）**：单元测试连的是独立的 `springtest_test` 库，不会动演示库 `springtest`。这个库需要事先建好，否则 `mvn test` 会报「Unknown database 'springtest_test'」：
+
+```bash
+mysql -uroot -p < docs/sql/create-test-db.sql
+# 等价于：CREATE DATABASE IF NOT EXISTS springtest_test DEFAULT CHARACTER SET utf8mb4;
+```
+
+库里不需要建表，每次运行 `mvn test` 都会自动重建全部表并灌入种子数据。数据库密码同样从 `DB_PASSWORD` 读取（见第 1 步的 `application-local.yml`）。
+
+测试与项目 SQL 已在 **MySQL 5.7.44 和 8.0** 上各完整运行过一遍，两个版本都可以运行（SQL 写法保持 5.7 兼容，不使用 8.0 才支持的语法）。
+
+**MySQL 不在默认的 `localhost:3306`**（例如用 Docker Compose 启动，映射到 3307）时，用环境变量 `TEST_DB_URL` 指向测试库：
+
+```bash
+# Git Bash / Linux / macOS
+TEST_DB_URL="jdbc:mysql://localhost:3307/springtest_test?characterEncoding=utf8&allowPublicKeyRetrieval=true&useSSL=false" mvn test
+```
+
+```bat
+:: Windows CMD
+set TEST_DB_URL=jdbc:mysql://localhost:3307/springtest_test?characterEncoding=utf8&allowPublicKeyRetrieval=true&useSSL=false
+mvn test
+```
+
+**运行测试与覆盖率**：
+
 ```bash
 cd backend
-mvn test                                  # 86 个用例
+mvn test                                  # 87 个用例
 mvn jacoco:report                         # 覆盖率报告
 start target/site/jacoco/index.html       # Windows 打开报告
 ```
 
-当前覆盖率（86 个用例）：**行覆盖 79.9%（1109/1388）· 分支覆盖 56.5%（329/582）· Service 层行覆盖 71.7%（301/420）**。
+当前覆盖率（87 个用例）：**行覆盖 79.9%（1109/1388）· 分支覆盖 56.5%（329/582）· Service 层行覆盖 71.7%（301/420）**。
 
 ![覆盖率报告](docs/screenshots/coverage.png)
 
@@ -401,7 +427,7 @@ start target/site/jacoco/index.html       # Windows 打开报告
 | 业务 | 下单时把数量改成 0 / 999 | **400**（非法输入被后端拒绝） |
 | 业务 | 下单时不填配送地址 | **400**（提示“请填写配送地址”） |
 | 业务 | 菜品列表翻页、搜索「红烧」 | 分页与搜索生效 |
-| 测试 | `mvn test` 现场跑 | 86 个用例全绿 |
+| 测试 | `mvn test` 现场跑 | 87 个用例全绿 |
 | 测试 | 打开 `target/site/jacoco/index.html` | 覆盖率报告 |
 | AI | 见下一节 | — |
 
