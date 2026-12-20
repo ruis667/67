@@ -30,15 +30,19 @@ class AuthTest extends ApiTestSupport {
     }
 
     @Test
-    @DisplayName("重复注册同一个用户名 → 400")
+    @DisplayName("重复注册同一个用户名 → 400，提示用户名已存在")
     void duplicateUsername() throws Exception {
         String username = registerCustomer();
+        // 密码必须合法（含字母和数字）：否则会先被密码规则拦下，测不到“用户名已存在”这一步
         MvcResult r = mockMvc.perform(post("/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\":\"" + username + "\",\"password\":\"123456\"}"))
+                        .content("{\"username\":\"" + username + "\",\"password\":\"abc123\"}"))
                 .andReturn();
         assertEquals(400, r.getResponse().getStatus());
-        assertFalse(json(r).get("success").asBoolean());
+        JsonNode body = json(r);
+        assertFalse(body.get("success").asBoolean());
+        assertTrue(body.get("message").asText().contains("用户名已存在"),
+                "应当因为用户名重复而失败，实际提示：" + body.get("message").asText());
     }
 
     @Test
