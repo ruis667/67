@@ -2,7 +2,7 @@
 cd /d "%~dp0"
 if not exist logs mkdir logs
 
-rem ============ 1. 后端端口：优先复用已在运行的本项目后端 ============
+rem ============ 1. Backend Port ============
 set "APP_PORT="
 set /a p=8080
 :scan_backend
@@ -42,7 +42,7 @@ goto waitbackend
 :backend_timeout
 echo.
 echo [ERROR] backend did not start. See: logs\backend.log
-echo         (常用原因：MySQL 没启动 / 数据库没建表 / 端口被占)
+echo         Common reasons: MySQL not running / database not initialized / port in use
 type "%~dp0logs\backend.log" 2>nul | findstr /C:"ERROR" /C:"Exception" /C:"Caused by" | more +0
 pause
 exit /b 1
@@ -51,7 +51,7 @@ exit /b 1
 echo       backend is up.
 powershell -NoProfile -Command "$c=Get-NetTCPConnection -LocalPort %APP_PORT% -State Listen -EA SilentlyContinue; if($c){ $c[0].OwningProcess }" > "%~dp0.run-pid-backend"
 
-rem ============ 2. 前端端口 ============
+rem ============ 2. Frontend Port ============
 :frontend
 set "FRONTEND_PORT="
 set /a q=3000
