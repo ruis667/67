@@ -1,5 +1,14 @@
 <template>
-  <el-card shadow="never">
+  <div class="announcement-page">
+    <div class="page-heading">
+      <div class="page-heading-copy">
+        <div class="page-eyebrow">LATEST NEWS</div>
+        <h1 class="page-title">公告</h1>
+        <p class="page-subtitle">及时了解平台动态与商家通知，重要消息不错过。</p>
+      </div>
+      <div class="heading-stat"><strong>{{ total }}</strong><span>全部公告</span></div>
+    </div>
+    <el-card shadow="never" class="panel-card announcement-panel">
     <div class="toolbar">
       <el-input v-model="query.keyword" placeholder="搜索标题 / 内容" clearable style="width: 240px"
                 @keyup.enter="load" />
@@ -48,7 +57,8 @@
         <el-button type="primary" :loading="saving" @click="save">保存</el-button>
       </template>
     </el-dialog>
-  </el-card>
+    </el-card>
+  </div>
 </template>
 
 <script setup>
@@ -146,50 +156,22 @@ onMounted(load)
 </script>
 
 <style scoped>
-.toolbar {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  margin-bottom: 12px;
-}
-.tip {
-  font-size: 12px;
-  color: #b1b3b8;
-}
-.ann {
-  padding: 16px 4px;
-  border-bottom: 1px dashed #ebeef5;
-}
-.ann-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 12px;
-}
-.ann-title {
-  font-size: 16px;
-  font-weight: 600;
-  color: #303133;
-  display: flex;
-  gap: 8px;
-  align-items: center;
-}
-.ann-meta {
-  font-size: 12px;
-  color: #909399;
-  white-space: nowrap;
-}
-.ann-body {
-  margin-top: 8px;
-  color: #606266;
-  line-height: 1.7;
-  white-space: pre-wrap;
-}
-.ann-ops {
-  margin-top: 10px;
-}
-.pager {
-  margin-top: 12px;
-  justify-content: flex-end;
+.announcement-panel { overflow: visible; }
+.toolbar { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+.tip { color: var(--text-tertiary); font-size: 11px; }
+.ann { position: relative; margin-bottom: 12px; padding: 19px 20px 18px 23px; overflow: hidden; border: 1px solid #eff0f3; border-radius: 14px; background: #fbfcfd; transition: border-color .2s ease, background .2s ease, transform .2s ease; }
+.ann::before { content: ""; position: absolute; left: 0; top: 18px; bottom: 18px; width: 3px; border-radius: 0 99px 99px 0; background: linear-gradient(#ff8a4a, #ff5c34); }
+.ann:hover { border-color: #ffe0d2; background: #fffaf7; transform: translateX(2px); }
+.ann-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.ann-title { display: flex; align-items: center; gap: 8px; color: var(--text-primary); font-size: 15px; font-weight: 800; }
+.ann-meta { flex-shrink: 0; color: var(--text-tertiary); font-size: 10px; white-space: nowrap; }
+.ann-body { margin-top: 9px; color: var(--text-secondary); font-size: 12px; line-height: 1.8; white-space: pre-wrap; }
+.ann-ops { margin-top: 12px; }
+.pager { margin-top: 20px; justify-content: flex-end; }
+@media (max-width: 600px) {
+  .announcement-panel :deep(.el-card__body) { padding: 14px; }
+  .toolbar :deep(.el-input) { width: 100% !important; }
+  .ann-head { align-items: flex-start; flex-direction: column; gap: 5px; }
+  .ann-meta { white-space: normal; }
 }
 </style>

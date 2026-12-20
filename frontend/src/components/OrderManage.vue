@@ -1,5 +1,14 @@
 <template>
-  <el-card shadow="never">
+  <div class="manage-page">
+    <div class="page-heading">
+      <div class="page-heading-copy">
+        <div class="page-eyebrow">ORDER CENTER</div>
+        <h1 class="page-title">订单管理</h1>
+        <p class="page-subtitle">集中处理顾客订单，让接单、配送与留言沟通更高效。</p>
+      </div>
+      <div class="heading-stat"><strong>{{ total }}</strong><span>订单总量</span></div>
+    </div>
+    <el-card shadow="never" class="panel-card manage-panel">
     <div class="toolbar">
       <el-select v-model="query.status" placeholder="全部状态" clearable style="width: 140px">
         <el-option v-for="(v, k) in ORDER_STATUS" :key="k" :label="v.text" :value="k" />
@@ -29,27 +38,29 @@
           </div>
         </template>
       </el-table-column>
-      <el-table-column prop="orderNo" label="订单号" min-width="180" />
-      <el-table-column prop="userName" label="下单人" width="110" />
-      <el-table-column prop="address" label="配送地址" min-width="150" show-overflow-tooltip />
-      <el-table-column label="外卖员" width="100">
+      <el-table-column label="订单号" min-width="170">
+        <template #default="{ row }"><span class="order-no">{{ row.orderNo }}</span></template>
+      </el-table-column>
+      <el-table-column prop="userName" label="下单人" width="90" />
+      <el-table-column prop="address" label="配送地址" min-width="130" show-overflow-tooltip />
+      <el-table-column label="外卖员" width="90">
         <template #default="{ row }">{{ row.riderName || '—' }}</template>
       </el-table-column>
-      <el-table-column label="内容" min-width="200">
+      <el-table-column label="内容" min-width="170">
         <template #default="{ row }">
           {{ row.items.map((i) => `${i.dishName}×${i.quantity}`).join('、') }}
         </template>
       </el-table-column>
-      <el-table-column label="金额" width="100">
-        <template #default="{ row }">￥{{ Number(row.totalAmount).toFixed(2) }}</template>
+      <el-table-column label="金额" width="90">
+        <template #default="{ row }"><span class="order-price">￥{{ Number(row.totalAmount).toFixed(2) }}</span></template>
       </el-table-column>
-      <el-table-column label="状态" width="100">
+      <el-table-column label="状态" width="90">
         <template #default="{ row }">
           <el-tag :type="statusType(row.status)" size="small" :class="{ 'tag-pulse': row.status === 'PENDING' }">{{ statusText(row.status) }}</el-tag>
         </template>
       </el-table-column>
-      <el-table-column prop="createdAt" label="下单时间" width="170" />
-      <el-table-column label="操作" width="290" fixed="right">
+      <el-table-column prop="createdAt" label="下单时间" width="160" />
+      <el-table-column label="操作" width="230" fixed="right">
         <template #default="{ row }">
           <template v-if="row.status === 'PENDING'">
             <el-button size="small" type="success" @click="accept(row)">接单</el-button>
@@ -77,7 +88,8 @@
     </el-dialog>
 
     <OrderChat v-model="chatVisible" :order-id="chatOrder?.id" :title="chatTitle" @read="load" />
-  </el-card>
+    </el-card>
+  </div>
 </template>
 
 <script setup>
@@ -172,32 +184,20 @@ onMounted(load)
 </script>
 
 <style scoped>
-.toolbar {
-  display: flex;
-  gap: 10px;
-  margin-bottom: 14px;
-  flex-wrap: wrap;
-}
-.pager {
-  margin-top: 14px;
-  justify-content: flex-end;
-}
-.detail {
-  padding: 8px 24px;
-  background: #fafafa;
-}
-.detail-line {
-  margin-top: 8px;
-  font-size: 13px;
-  color: #606266;
-}
-.reject {
-  color: #f56c6c;
-}
-.muted {
-  color: #c0c4cc;
-}
-.chat-badge {
-  margin-left: 10px;
+.manage-panel { overflow: visible; }
+.manage-panel :deep(.el-card__body) { overflow-x: auto; }
+.toolbar { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+.order-no { color: #303542; font-family: "SFMono-Regular", Consolas, monospace; font-size: 12px; font-weight: 700; }
+.order-price { color: #ef5b35; font-size: 14px; font-weight: 800; }
+.pager { margin-top: 20px; justify-content: flex-end; }
+.detail { padding: 14px 24px; border-radius: 12px; background: #f8f9fb; }
+.detail-line { margin-top: 10px; color: #646b79; font-size: 12px; line-height: 1.7; }
+.reject { color: #ef5350; }
+.muted { color: #a5aab4; }
+.chat-badge { margin-left: 8px; }
+.chat-badge :deep(.el-badge__content) { border: 2px solid #fff; box-shadow: none; }
+@media (max-width: 768px) {
+  .manage-panel :deep(.el-card__body) { padding: 14px; }
+  .toolbar :deep(.el-input), .toolbar :deep(.el-select) { width: 100% !important; }
 }
 </style>
