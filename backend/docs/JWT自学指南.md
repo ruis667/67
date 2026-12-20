@@ -259,7 +259,7 @@ Jwts.parser()                   // 拿一个验证器
 #### 1）一个请求进来，会经过一串过滤器（过滤器链）
 
 ```
-请求  GET /books
+请求  GET /dishes
 Header: Authorization: Bearer eyJhbGc...
    │
    ▼
@@ -282,14 +282,14 @@ Header: Authorization: Bearer eyJhbGc...
 └─────────────────────────────────────────┘
    │
    ▼
- BookController.getAll()
+ DishController.page()
 ```
 
 #### 2）SecurityContextHolder：本次请求的"当前用户"
 
 可以把它理解成一个**本次请求专用的小盒子**：
 
-- 过滤器把"这是 tom，权限是 ROLE_USER、book:delete"放进盒子；
+- 过滤器把"这是 tom，权限是 ROLE_ADMIN、dish:delete"放进盒子；
 - 后面的 `AuthorizationFilter`、`@PreAuthorize`、Controller 都从这个盒子里取；
 - **请求结束，盒子就清空了**。下一个请求要重新从 token 里解析出用户。这就是"无状态"。
 
@@ -333,8 +333,8 @@ Header: Authorization: Bearer eyJhbGc...
 1. 请求到达 Controller 之前，JWT 过滤器做了哪几件事？
 2. 如果过滤器忘了调用 `filterChain.doFilter(...)`，会发生什么？
 3. 为什么 JWT 过滤器必须在"检查访问规则"之前执行？
-4. 不带 token 访问 `/books`，是哪一步返回了 401？
-5. 为什么要把 `userDetails.getAuthorities()` 传进 Authentication？不传的话，删除图书会返回什么？
+4. 不带 token 访问 `/dishes`，是哪一步返回了 401？
+5. 为什么要把 `userDetails.getAuthorities()` 传进 Authentication？不传的话，删除菜品会返回什么？
 
 ---
 
