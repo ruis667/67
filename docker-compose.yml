@@ -5,13 +5,17 @@
 #   前端 http://localhost:3000    后端 http://localhost:8080/restCase2
 #   首次启动会自动执行 schema.sql 与 data.sql 建库建表
 #
+# 用前先配置密码：把 .env.example 复制为 .env，填上 DB_PASSWORD 和 JWT_SECRET
+#   （.env 已被 .gitignore 忽略，不要把真实密码写进本文件或提交到仓库）
+#
 # 注意：MySQL 5.7 首次初始化较慢，backend 会等 healthcheck 通过后再启动。
 services:
   mysql:
     image: mysql:5.7
     container_name: merchant-mysql
     environment:
-      MYSQL_ROOT_PASSWORD: ***REMOVED-CRED***
+      # 取不到变量时直接报错退出，不会用默认密码启动
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:?请在 .env 中设置 DB_PASSWORD}
       MYSQL_DATABASE: springtest
       TZ: Asia/Shanghai
     command: --character-set-server=utf8mb4 --collation-server=utf8mb4_general_ci
@@ -22,7 +26,8 @@ services:
     ports:
       - "3307:3306"
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-p***REMOVED-CRED***"]
+      # $$MYSQL_ROOT_PASSWORD 由容器内的 shell 展开，避免把密码明文写在这里
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\""]
       interval: 5s
       timeout: 5s
       retries: 20
@@ -33,7 +38,8 @@ services:
     environment:
       DB_URL: jdbc:mysql://mysql:3306/springtest?characterEncoding=utf8&allowPublicKeyRetrieval=true&useSSL=false
       DB_USERNAME: root
-      DB_PASSWORD: ***REMOVED-CRED***
+      DB_PASSWORD: ${DB_PASSWORD:?请在 .env 中设置 DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET:?请在 .env 中设置 JWT_SECRET（至少 32 个字符）}
       TZ: Asia/Shanghai
     depends_on:
       mysql:
