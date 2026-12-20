@@ -18,8 +18,28 @@ public class Order {
     private String remark;
     private String address;
     private String rejectReason;
+    /** 接这单配送的外卖员（未接单为 null） */
+    private Integer riderId;
+    /** 外卖员昵称，展示用（来自 join） */
+    private String riderName;
     private String createdAt;
     private List<OrderItem> items;
+
+    public Integer getRiderId() {
+        return riderId;
+    }
+
+    public void setRiderId(Integer riderId) {
+        this.riderId = riderId;
+    }
+
+    public String getRiderName() {
+        return riderName;
+    }
+
+    public void setRiderName(String riderName) {
+        this.riderName = riderName;
+    }
 
     public Order() {
     }

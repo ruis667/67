@@ -19,7 +19,7 @@ import java.util.Map;
 /**
  * 订单留言（客服）：围绕一笔订单的三方沟通。
  *
- * 谁能看、谁能发：这笔订单的顾客本人，或者拥有 order:read:all 的商家/管理员；
+ * 谁能看、谁能发：这笔订单的顾客本人、接了这单的外卖员，或者拥有 order:read:all 的商家/管理员；
  * 其他人一律 403（和订单详情的归属校验保持一致）。
  * 未读 = 别人发的、且晚于「我最后读到的位置」的留言；打开留言窗口即视为已读。
  */
@@ -93,7 +93,9 @@ public class OrderMessageService {
         if (staff) {
             visibleSql = "1 = 1";
         } else {
-            visibleSql = "o.user_id = ?";
+            // 我下的单，或我接的配送单
+            visibleSql = "(o.user_id = ? OR o.rider_id = ?)";
+            args.add(currentUserId);
             args.add(currentUserId);
         }
         Map<Integer, Integer> result = new LinkedHashMap<>();
@@ -110,7 +112,8 @@ public class OrderMessageService {
         if (order == null) {
             throw ApiException.notFound("订单不存在");
         }
-        if (!staff && order.getUserId() != currentUserId) {
+        if (!staff && order.getUserId() != currentUserId
+                && (order.getRiderId() == null || order.getRiderId() != currentUserId)) {
             throw ApiException.forbidden("无权查看别人的订单留言");
         }
     }

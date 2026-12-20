@@ -32,6 +32,9 @@
       <el-table-column prop="orderNo" label="订单号" min-width="180" />
       <el-table-column prop="userName" label="下单人" width="110" />
       <el-table-column prop="address" label="配送地址" min-width="150" show-overflow-tooltip />
+      <el-table-column label="外卖员" width="100">
+        <template #default="{ row }">{{ row.riderName || '—' }}</template>
+      </el-table-column>
       <el-table-column label="内容" min-width="200">
         <template #default="{ row }">
           {{ row.items.map((i) => `${i.dishName}×${i.quantity}`).join('、') }}
@@ -52,7 +55,7 @@
             <el-button size="small" type="success" @click="accept(row)">接单</el-button>
             <el-button size="small" type="danger" plain @click="openReject(row)">驳回</el-button>
           </template>
-          <el-button v-else-if="row.status === 'ACCEPTED'" size="small" type="primary"
+          <el-button v-else-if="row.status === 'ACCEPTED'" size="small" type="primary" plain
                      @click="complete(row)">确认送达</el-button>
           <el-badge class="chat-badge" :value="unreadOf(row.id)" :hidden="!unreadOf(row.id)" :max="99">
             <el-button size="small" @click="openChat(row)">留言</el-button>

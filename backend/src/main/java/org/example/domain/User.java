@@ -17,6 +17,16 @@ public class User {
     private boolean enabled = true;
     private List<String> roles;
     private List<String> permissions;
+    /** 只在注册时使用：想注册成什么角色（CUSTOMER / RIDER），不落库；管理员不能通过注册产生 */
+    private String registerAs;
+
+    public String getRegisterAs() {
+        return registerAs;
+    }
+
+    public void setRegisterAs(String registerAs) {
+        this.registerAs = registerAs;
+    }
 
     public User() {
     }
