@@ -24,6 +24,17 @@ public class PageResult<T> {
         this.pages = size <= 0 ? 0 : (int) Math.ceil((double) total / size);
     }
 
+    /** 把每一行从实体转换成响应对象，分页信息（总数、页码）原样保留 */
+    public <R> PageResult<R> map(java.util.function.Function<T, R> mapper) {
+        List<R> mapped;
+        if (items == null) {
+            mapped = null;
+        } else {
+            mapped = items.stream().map(mapper).toList();
+        }
+        return new PageResult<>(mapped, total, page, size);
+    }
+
     public List<T> getItems() {
         return items;
     }
