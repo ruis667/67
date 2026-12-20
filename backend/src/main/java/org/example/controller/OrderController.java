@@ -7,14 +7,16 @@ import org.example.dto.PageResult;
 import org.example.security.CurrentUser;
 import org.example.service.OrderService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 /**
- * 订单：顾客下单/查自己的/取消；商家接单/驳回；外卖员接配送单/确认送达；管理员全都能做。
+ * 订单：顾客下单/查自己的/取消；商家接单/驳回；外卖员接配送单/确认送达；管理员可查看全部并删除已结束的订单。
  * 具体能不能做由 @PreAuthorize 上的「权限」决定（RBAC），
  * 而「这条订单是不是你的」由 Service 里的归属校验兜底（越权 403）。
  */
@@ -111,5 +113,22 @@ public class OrderController {
     @PreAuthorize("hasAuthority('order:deliver')")
     public Order deliver(@PathVariable int id) {
         return orderService.deliver(id, currentUser.id());
+    }
+
+    // ===================== 管理员删除 =====================
+
+    /**
+     * 删除订单（仅管理员）。只能删除已结束的订单（已完成 / 已驳回 / 已取消）；
+     * 进行中的订单返回 409，订单不存在返回 404。
+     * 至此订单具备完整的增（下单）、查（列表 / 详情）、改（状态流转、取消）、删（管理员删除）。
+     */
+    @DeleteMapping("/{id}")
+    @PreAuthorize("hasAuthority('order:delete')")
+    public ResponseEntity<Map<String, Object>> delete(@PathVariable int id) {
+        orderService.deleteFinished(id);
+        Map<String, Object> body = new HashMap<>();
+        body.put("success", true);
+        body.put("message", "删除成功");
+        return ResponseEntity.ok(body);
     }
 }

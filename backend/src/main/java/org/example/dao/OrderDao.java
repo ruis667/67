@@ -32,4 +32,10 @@ public interface OrderDao {
 
     /** 外卖员确认送达：只有「这单是我的、且仍是备餐中」才会变成已完成 */
     int deliverByRider(int id, int riderId);
+
+    /**
+     * 删除订单（管理员）。订单明细、留言和已读记录由数据库外键级联一起删除。
+     * 返回删除的行数：0 表示订单不存在或刚被别人删掉。
+     */
+    int delete(int id);
 }

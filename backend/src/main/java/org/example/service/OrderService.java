@@ -24,6 +24,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -149,6 +150,29 @@ public class OrderService {
     private boolean isParticipant(Order order, int userId) {
         return order.getUserId() == userId
                 || (order.getRiderId() != null && order.getRiderId() == userId);
+    }
+
+    // ===================== 管理员删除订单 =====================
+
+    /** 已经走到终点的订单：已完成、已驳回、已取消。只有这些才允许管理员删除。 */
+    public static final Set<String> FINISHED = Set.of(OrderStatus.COMPLETED, OrderStatus.REJECTED, OrderStatus.CANCELLED);
+
+    /**
+     * 管理员删除订单。只能删除已结束的订单：
+     * 进行中的订单（待接单 / 备餐配送中）如果直接删掉，顾客和外卖员那边的流程会被凭空中断，
+     * 所以返回 409，要求先走完流程（完成 / 驳回 / 取消）。
+     * 订单明细、留言和已读记录由数据库外键级联一起删除。
+     */
+    @Transactional
+    public void deleteFinished(int orderId) {
+        Order order = orderDao.findById(orderId);
+        if (order == null) {
+            throw ApiException.notFound("订单不存在");
+        }
+        if (!FINISHED.contains(order.getStatus())) {
+            throw ApiException.conflict("订单还在进行中，不能删除；请先完成、驳回或取消该订单");
+        }
+        orderDao.delete(orderId);
     }
 
     // ===================== 外卖员配送 =====================

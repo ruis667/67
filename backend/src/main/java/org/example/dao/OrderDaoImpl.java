@@ -157,6 +157,12 @@ public class OrderDaoImpl implements OrderDao {
                 id, riderId);
     }
 
+    @Override
+    public int delete(int id) {
+        // order_items / order_messages / order_message_reads 都声明了 ON DELETE CASCADE，数据库会一并删除
+        return jdbcTemplate.update("DELETE FROM orders WHERE id = ?", id);
+    }
+
     /** 订单列表 / 详情共用的行映射：带下单人、外卖员、明细 */
     private static final RowMapper<Order> ROW_MAPPER = (rs, rowNum) -> {
         Order o = new Order();
