@@ -1,5 +1,5 @@
 <template>
-  <el-card shadow="never" class="game-card">
+  <el-card shadow="never" class="game-card panel-card">
     <div class="game-head">
       <div>
         <h3>🍳 外卖急单 · 10 秒打包</h3>

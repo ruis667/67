@@ -1,5 +1,14 @@
 <template>
-  <el-card shadow="never">
+  <div class="dish-manage-page">
+    <div class="page-heading">
+      <div class="page-heading-copy">
+        <div class="page-eyebrow">MENU STUDIO</div>
+        <h1 class="page-title">菜品管理</h1>
+        <p class="page-subtitle">维护菜品、价格与库存，让顾客随时看到新鲜、准确的菜单。</p>
+      </div>
+      <div class="heading-stat"><strong>{{ total }}</strong><span>全部菜品</span></div>
+    </div>
+    <el-card shadow="never" class="panel-card dish-panel">
     <div class="toolbar">
       <el-input v-model="query.keyword" placeholder="搜索菜名 / 描述" clearable style="width: 220px"
                 @keyup.enter="load" />
@@ -12,10 +21,12 @@
 
     <el-table :data="dishes" v-loading="loading" stripe>
       <el-table-column prop="id" label="ID" width="70" />
-      <el-table-column prop="name" label="菜品" min-width="120" />
+      <el-table-column label="菜品" min-width="120">
+        <template #default="{ row }"><span class="dish-name">{{ row.name }}</span></template>
+      </el-table-column>
       <el-table-column prop="category" label="类别" width="90" />
       <el-table-column prop="price" label="价格" width="100">
-        <template #default="{ row }">￥{{ Number(row.price).toFixed(2) }}</template>
+        <template #default="{ row }"><span class="dish-price">￥{{ Number(row.price).toFixed(2) }}</span></template>
       </el-table-column>
       <el-table-column prop="description" label="描述" min-width="160" show-overflow-tooltip />
       <el-table-column label="库存" width="100">
@@ -78,7 +89,8 @@
         <el-button type="primary" :loading="saving" @click="save">保存</el-button>
       </template>
     </el-dialog>
-  </el-card>
+    </el-card>
+  </div>
 </template>
 
 <script setup>
@@ -192,23 +204,18 @@ onMounted(load)
 </script>
 
 <style scoped>
-.toolbar {
-  display: flex;
-  gap: 10px;
-  margin-bottom: 14px;
-  flex-wrap: wrap;
-}
-.pager {
-  margin-top: 14px;
-  justify-content: flex-end;
-}
-.sold-out {
-  color: #909399;
-}
-.stock-tip {
-  margin-top: 4px;
-  font-size: 12px;
-  color: #909399;
-  line-height: 1.4;
+.dish-panel { overflow: visible; }
+.dish-panel :deep(.el-card__body) { overflow-x: auto; }
+.toolbar { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+.toolbar .el-button:last-child { margin-left: auto; }
+.dish-name { color: #303542; font-weight: 700; }
+.dish-price { color: #ef5b35; font-size: 14px; font-weight: 800; }
+.pager { margin-top: 20px; justify-content: flex-end; }
+.sold-out { color: #9aa0ae; }
+.stock-tip { margin-top: 6px; color: #9aa0ae; font-size: 11px; line-height: 1.5; }
+@media (max-width: 768px) {
+  .dish-panel :deep(.el-card__body) { padding: 14px; }
+  .toolbar :deep(.el-input), .toolbar :deep(.el-select) { width: 100% !important; }
+  .toolbar .el-button:last-child { margin-left: 0; }
 }
 </style>
