@@ -24,7 +24,7 @@ import java.io.IOException;
  * 不合法 / 已退出 → 什么都不做，后面由授权规则返回 401。
  *
  * 注意这里每次都 loadUserByUsername：既保证「管理员改角色即时生效」，
- * 也能识别「用户已被删除」。
+ * 也能识别「用户已被删除」和「用户已被禁用」（禁用后旧 token 立刻失效）。
  */
 @Component
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
@@ -54,10 +54,15 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     String username = jwtUtil.extractUsername(token);
                     try {
                         UserDetails userDetails = userDetailsService.loadUserByUsername(username);
-                        UsernamePasswordAuthenticationToken authentication =
-                                new UsernamePasswordAuthenticationToken(
-                                        userDetails, null, userDetails.getAuthorities());
-                        SecurityContextHolder.getContext().setAuthentication(authentication);
+                        // 账号已被管理员禁用：之前签发的旧 token 立即失效，不用等到它自然过期
+                        if (!userDetails.isEnabled()) {
+                            SecurityContextHolder.clearContext();
+                        } else {
+                            UsernamePasswordAuthenticationToken authentication =
+                                    new UsernamePasswordAuthenticationToken(
+                                            userDetails, null, userDetails.getAuthorities());
+                            SecurityContextHolder.getContext().setAuthentication(authentication);
+                        }
                     } catch (UsernameNotFoundException e) {
                         SecurityContextHolder.clearContext();
                     }
