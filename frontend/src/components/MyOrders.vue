@@ -45,17 +45,21 @@
         </template>
       </el-table-column>
       <el-table-column prop="createdAt" label="下单时间" width="170" />
-      <el-table-column label="操作" width="110" fixed="right">
+      <el-table-column label="操作" width="170" fixed="right">
         <template #default="{ row }">
           <el-button v-if="row.status === 'PENDING'" size="small" type="danger" plain
                      @click="cancel(row)">取消</el-button>
-          <span v-else class="muted">—</span>
+          <el-badge class="chat-badge" :value="unreadOf(row.id)" :hidden="!unreadOf(row.id)" :max="99">
+            <el-button size="small" @click="openChat(row)">留言</el-button>
+          </el-badge>
         </template>
       </el-table-column>
     </el-table>
 
     <el-pagination class="pager" layout="total, prev, pager, next" :total="total"
                    :page-size="query.size" :current-page="query.page" @current-change="onPageChange" />
+
+    <OrderChat v-model="chatVisible" :order-id="chatOrder?.id" :title="chatTitle" @read="load" />
   </el-card>
 </template>
 
@@ -63,12 +67,25 @@
 import { onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { pageMyOrders, cancelOrder } from '../api/merchant'
+import OrderChat from './OrderChat.vue'
+import { unreadOf } from '../store/unread'
 import { ORDER_STATUS, statusText, statusType } from '../constants'
 
 const query = reactive({ status: '', keyword: '', page: 1, size: 5 })
 const orders = ref([])
 const total = ref(0)
 const loading = ref(false)
+
+// 留言窗口：点「留言」时记住是哪笔订单
+const chatVisible = ref(false)
+const chatOrder = ref(null)
+const chatTitle = ref('订单留言')
+
+const openChat = (row) => {
+  chatOrder.value = row
+  chatTitle.value = `订单留言 · ${row.orderNo}`
+  chatVisible.value = true
+}
 
 const load = async () => {
   loading.value = true
@@ -136,5 +153,8 @@ onMounted(load)
 }
 .muted {
   color: #c0c4cc;
+}
+.chat-badge {
+  margin-left: 10px;
 }
 </style>

@@ -3,6 +3,8 @@
 -- 注意：会重建全部表（课程作业，重跑即回到干净状态）
 
 SET FOREIGN_KEY_CHECKS = 0;
+DROP TABLE IF EXISTS order_message_reads;
+DROP TABLE IF EXISTS order_messages;
 DROP TABLE IF EXISTS order_items;
 DROP TABLE IF EXISTS orders;
 DROP TABLE IF EXISTS dishes;
@@ -102,6 +104,28 @@ CREATE TABLE order_items (
     quantity  INT            NOT NULL,
     CONSTRAINT fk_items_order FOREIGN KEY (order_id) REFERENCES orders (id) ON DELETE CASCADE,
     INDEX idx_items_order (order_id)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
+
+-- ---------- 订单留言（顾客 / 商家 / 外卖员围绕一笔订单的客服沟通） ----------
+CREATE TABLE order_messages (
+    id          INT AUTO_INCREMENT PRIMARY KEY,
+    order_id    INT           NOT NULL,
+    sender_id   INT           NOT NULL COMMENT '发消息的用户',
+    sender_name VARCHAR(50)   NOT NULL COMMENT '发消息时的昵称快照',
+    sender_role VARCHAR(20)   NOT NULL COMMENT '发消息时的角色：CUSTOMER / MERCHANT / RIDER / ADMIN / SYSTEM',
+    content     VARCHAR(500)  NOT NULL,
+    created_at  TIMESTAMP     DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_msg_order FOREIGN KEY (order_id) REFERENCES orders (id) ON DELETE CASCADE,
+    INDEX idx_msg_order (order_id)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
+
+-- ---------- 留言已读位置（每人每笔订单一条：我已经读到第几条） ----------
+CREATE TABLE order_message_reads (
+    order_id     INT NOT NULL,
+    user_id      INT NOT NULL,
+    last_read_id INT NOT NULL DEFAULT 0 COMMENT '该用户在这笔订单里最后读到的留言 id',
+    PRIMARY KEY (order_id, user_id),
+    CONSTRAINT fk_read_order FOREIGN KEY (order_id) REFERENCES orders (id) ON DELETE CASCADE
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
 
 -- ---------- 业务表 3：公告 ----------
