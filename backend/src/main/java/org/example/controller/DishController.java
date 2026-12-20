@@ -4,6 +4,7 @@ import jakarta.validation.Valid;
 import org.example.domain.Dish;
 import org.example.dto.PageResult;
 import org.example.service.DishService;
+import org.example.vo.DishVO;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -14,6 +15,7 @@ import java.util.Map;
 
 /**
  * 菜品：分页 + 搜索是公开给所有登录用户看的，增删改只有管理员能做。
+ * 查询接口返回 {@link DishVO}（响应对象），不直接返回实体。
  */
 @RestController
 @RequestMapping("/dishes")
@@ -25,18 +27,18 @@ public class DishController {
     /** 分页 + 关键字搜索 + 类别筛选 + 只看在售 */
     @GetMapping
     @PreAuthorize("hasAuthority('dish:read')")
-    public PageResult<Dish> page(@RequestParam(required = false) String keyword,
-                                 @RequestParam(required = false) String category,
-                                 @RequestParam(defaultValue = "false") boolean onSaleOnly,
-                                 @RequestParam(defaultValue = "1") int page,
-                                 @RequestParam(defaultValue = "10") int size) {
-        return dishService.page(keyword, category, onSaleOnly, page, size);
+    public PageResult<DishVO> page(@RequestParam(required = false) String keyword,
+                                   @RequestParam(required = false) String category,
+                                   @RequestParam(defaultValue = "false") boolean onSaleOnly,
+                                   @RequestParam(defaultValue = "1") int page,
+                                   @RequestParam(defaultValue = "10") int size) {
+        return dishService.page(keyword, category, onSaleOnly, page, size).map(DishVO::from);
     }
 
     @GetMapping("/{id}")
     @PreAuthorize("hasAuthority('dish:read')")
-    public Dish detail(@PathVariable int id) {
-        return dishService.get(id);
+    public DishVO detail(@PathVariable int id) {
+        return DishVO.from(dishService.get(id));
     }
 
     @PostMapping
@@ -46,7 +48,7 @@ public class DishController {
         Map<String, Object> body = new HashMap<>();
         body.put("success", true);
         body.put("message", "新增成功");
-        body.put("data", saved);
+        body.put("data", DishVO.from(saved));
         return ResponseEntity.ok(body);
     }
 
@@ -57,7 +59,7 @@ public class DishController {
         Map<String, Object> body = new HashMap<>();
         body.put("success", true);
         body.put("message", "修改成功");
-        body.put("data", saved);
+        body.put("data", DishVO.from(saved));
         return ResponseEntity.ok(body);
     }
 
