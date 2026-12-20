@@ -106,9 +106,12 @@ const onClose = () => {
 .chat-list {
   height: 340px;
   overflow-y: auto;
-  padding: 12px 16px;
-  background: #f5f6f8;
-  border-radius: 10px;
+  padding: 18px;
+  background: linear-gradient(145deg, #f8f9fb, #f5f6f8);
+  border: 1px solid #eff0f3;
+  border-radius: 16px;
+  scrollbar-width: thin;
+  scrollbar-color: #d8dbe1 transparent;
 }
 .chat-row {
   display: flex;
@@ -119,13 +122,16 @@ const onClose = () => {
 }
 .bubble {
   max-width: 78%;
-  padding: 8px 12px;
-  border-radius: 12px;
+  padding: 10px 13px;
+  border: 1px solid rgba(31, 35, 48, 0.04);
+  border-radius: 4px 15px 15px 15px;
   background: #fff;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05);
+  box-shadow: 0 4px 12px rgba(31, 35, 48, 0.045);
 }
 .chat-row.mine .bubble {
-  background: #fff1e6;
+  border-color: #ffe1d3;
+  border-radius: 15px 4px 15px 15px;
+  background: #fff0e8;
 }
 .meta {
   display: flex;

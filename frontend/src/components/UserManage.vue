@@ -1,5 +1,14 @@
 <template>
-  <el-card shadow="never">
+  <div class="user-manage-page">
+    <div class="page-heading">
+      <div class="page-heading-copy">
+        <div class="page-eyebrow">USER DIRECTORY</div>
+        <h1 class="page-title">用户管理</h1>
+        <p class="page-subtitle">清晰管理商家、顾客与外卖员角色，权限调整即时生效。</p>
+      </div>
+      <div class="heading-stat"><strong>{{ total }}</strong><span>平台用户</span></div>
+    </div>
+    <el-card shadow="never" class="panel-card user-panel">
     <div class="toolbar">
       <el-input v-model="query.keyword" placeholder="搜索用户名 / 昵称" clearable style="width: 220px"
                 @keyup.enter="load" />
@@ -14,7 +23,9 @@
 
     <el-table :data="users" v-loading="loading" stripe>
       <el-table-column prop="id" label="ID" width="70" />
-      <el-table-column prop="username" label="用户名" min-width="120" />
+      <el-table-column label="用户名" min-width="120">
+        <template #default="{ row }"><span class="username">{{ row.username }}</span></template>
+      </el-table-column>
       <el-table-column prop="nickname" label="昵称" min-width="120" />
       <el-table-column label="当前角色" width="110">
         <template #default="{ row }">
@@ -33,7 +44,8 @@
 
     <el-pagination class="pager" layout="total, prev, pager, next" :total="total"
                    :page-size="query.size" :current-page="query.page" @current-change="onPageChange" />
-  </el-card>
+    </el-card>
+  </div>
 </template>
 
 <script setup>
@@ -88,14 +100,14 @@ onMounted(load)
 </script>
 
 <style scoped>
-.toolbar {
-  display: flex;
-  gap: 10px;
-  margin-bottom: 14px;
-  flex-wrap: wrap;
-}
-.pager {
-  margin-top: 14px;
-  justify-content: flex-end;
+.user-panel { overflow: visible; }
+.user-panel :deep(.el-card__body) { overflow-x: auto; }
+.toolbar { display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; }
+.username { color: #303542; font-weight: 700; }
+.pager { margin-top: 20px; justify-content: flex-end; }
+.user-panel :deep(.el-alert) { border: 1px solid #e8f1fc; background: #f5f9ff; }
+@media (max-width: 768px) {
+  .user-panel :deep(.el-card__body) { padding: 14px; }
+  .toolbar :deep(.el-input), .toolbar :deep(.el-select) { width: 100% !important; }
 }
 </style>

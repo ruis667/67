@@ -1,5 +1,14 @@
 <template>
-  <el-card shadow="never">
+  <div class="role-page">
+    <div class="page-heading">
+      <div class="page-heading-copy">
+        <div class="page-eyebrow">ACCESS CONTROL</div>
+        <h1 class="page-title">角色管理</h1>
+        <p class="page-subtitle">为不同角色配置清晰、合理的权限边界，保障平台有序运行。</p>
+      </div>
+      <div class="heading-stat"><strong>{{ roles.length }}</strong><span>系统角色</span></div>
+    </div>
+    <el-card shadow="never" class="panel-card role-panel">
     <div class="toolbar">
       <span class="title">角色 × 权限</span>
       <span class="tip">勾选后点「保存」，改动对已登录用户下一次请求立即生效</span>
@@ -25,7 +34,8 @@
         </template>
       </el-table-column>
     </el-table>
-  </el-card>
+    </el-card>
+  </div>
 </template>
 
 <script setup>
@@ -65,18 +75,14 @@ onMounted(load)
 </script>
 
 <style scoped>
-.toolbar {
-  display: flex;
-  align-items: baseline;
-  gap: 12px;
-  margin-bottom: 12px;
-}
-.title {
-  font-size: 16px;
-  font-weight: 600;
-}
-.tip {
-  font-size: 12px;
-  color: #909399;
+.role-panel { overflow: visible; }
+.role-panel :deep(.el-card__body) { overflow-x: auto; }
+.toolbar { display: flex; align-items: baseline; gap: 12px; margin-bottom: 18px; }
+.title { font-size: 15px; font-weight: 800; }
+.tip { color: var(--text-tertiary); font-size: 11px; }
+.role-panel :deep(.el-checkbox) { margin: 3px 14px 3px 0; padding: 3px 8px; border-radius: 6px; background: #f7f8fa; }
+.role-panel :deep(.el-checkbox__label) { font-size: 11px; }
+@media (max-width: 600px) {
+  .toolbar { align-items: flex-start; flex-direction: column; gap: 5px; }
 }
 </style>

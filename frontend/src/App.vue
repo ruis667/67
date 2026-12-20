@@ -8,38 +8,57 @@
 
   <el-container v-else class="layout">
     <el-header class="header">
-      <div class="brand">
-        <span class="logo">🍚</span>
-        <span>外卖点单系统</span>
-      </div>
+      <div class="header-inner">
+        <div class="brand">
+          <span class="logo"><el-icon><Food /></el-icon></span>
+          <span class="brand-copy">
+            <strong>外卖点单系统</strong>
+            <small>DELICIOUS, DELIVERED</small>
+          </span>
+        </div>
 
-      <nav class="tabs">
-        <button
-          v-for="t in tabs"
-          :key="t.name"
-          class="tab"
-          :class="{ active: tab === t.name }"
-          @click="switchTab(t.name)"
-        >
-          <el-badge v-if="['mine', 'manage', 'deliver'].includes(t.name)" class="tab-badge"
-                    :value="unread.total" :hidden="unread.total <= 0" :max="99">
-            <span>{{ t.label }}</span>
-          </el-badge>
-          <span v-else>{{ t.label }}</span>
-        </button>
-      </nav>
+        <nav class="tabs" aria-label="主导航">
+          <button
+            v-for="t in tabs"
+            :key="t.name"
+            class="tab"
+            :class="{ active: tab === t.name }"
+            @click="switchTab(t.name)"
+          >
+            <el-badge v-if="['mine', 'manage', 'deliver'].includes(t.name)" class="tab-badge"
+                      :value="unread.total" :hidden="unread.total <= 0" :max="99">
+              <span class="tab-content">
+                <el-icon><component :is="t.icon" /></el-icon>
+                <span>{{ t.label }}</span>
+              </span>
+            </el-badge>
+            <span v-else class="tab-content">
+              <el-icon><component :is="t.icon" /></el-icon>
+              <span>{{ t.label }}</span>
+            </span>
+          </button>
+        </nav>
 
-      <div class="user-box">
-        <el-tag :type="ROLE_TYPE[primaryRole]" size="small">{{ ROLE_TEXT[primaryRole] }}</el-tag>
-        <span class="nickname">{{ user.nickname || user.username }}</span>
-        <el-button link type="danger" @click="doLogout">退出登录</el-button>
+        <div class="user-box">
+          <div class="avatar">{{ (user.nickname || user.username).slice(0, 1).toUpperCase() }}</div>
+          <div class="user-meta">
+            <span class="nickname">{{ user.nickname || user.username }}</span>
+            <span class="user-role">{{ ROLE_TEXT[primaryRole] }}</span>
+          </div>
+          <el-button link class="logout-btn" @click="doLogout">
+            <el-icon><SwitchButton /></el-icon>
+            <span>退出登录</span>
+          </el-button>
+        </div>
       </div>
     </el-header>
 
     <el-main class="main">
-      <transition name="page" mode="out-in">
-        <component :is="activeComponent" :key="tab" :permissions="user.permissions" @ordered="onOrdered" />
-      </transition>
+      <div class="main-inner">
+        <transition name="page" mode="out-in">
+          <component :is="activeComponent" :key="tab" :permissions="user.permissions" @ordered="onOrdered" />
+        </transition>
+      </div>
     </el-main>
   </el-container>
 </template>
@@ -47,6 +66,7 @@
 <script setup>
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
+import { Food, Document, List, Van, Dish, User, Bell, Key, Trophy, SwitchButton } from '@element-plus/icons-vue'
 import Login from './components/Login.vue'
 import Register from './components/Register.vue'
 import MenuView from './components/MenuView.vue'
@@ -59,7 +79,7 @@ import MiniGame from './components/MiniGame.vue'
 import AnnouncementView from './components/AnnouncementView.vue'
 import RoleManage from './components/RoleManage.vue'
 import { getCurrentUser, logout, hasToken } from './api/auth'
-import { ROLE_TEXT, ROLE_TYPE } from './constants'
+import { ROLE_TEXT } from './constants'
 import { unread, startUnreadPolling, stopUnreadPolling } from './store/unread'
 
 const ready = ref(false)
@@ -78,15 +98,15 @@ const primaryRole = computed(() => {
 // 按权限生成导航：有权限才显示（外卖员没有点单权限，所以看不到「点单」）
 const tabs = computed(() => {
   const list = []
-  if (can('dish:read')) list.push({ name: 'menu', label: '点单', component: MenuView })
-  if (can('order:read:self')) list.push({ name: 'mine', label: '我的订单', component: MyOrders })
-  if (can('order:read:all')) list.push({ name: 'manage', label: '订单管理', component: OrderManage })
-  if (can('order:read:deliver')) list.push({ name: 'deliver', label: '配送订单', component: RiderView })
-  if (can('dish:create')) list.push({ name: 'dishes', label: '菜品管理', component: DishManage })
-  if (can('user:read')) list.push({ name: 'users', label: '用户管理', component: UserManage })
-  if (can('announcement:read')) list.push({ name: 'notice', label: '公告', component: AnnouncementView })
-  if (can('role:read')) list.push({ name: 'roles', label: '角色管理', component: RoleManage })
-  if (can('user:manage')) list.push({ name: 'game', label: '小游戏', component: MiniGame })
+  if (can('dish:read')) list.push({ name: 'menu', label: '点单', component: MenuView, icon: Food })
+  if (can('order:read:self')) list.push({ name: 'mine', label: '我的订单', component: MyOrders, icon: Document })
+  if (can('order:read:all')) list.push({ name: 'manage', label: '订单管理', component: OrderManage, icon: List })
+  if (can('order:read:deliver')) list.push({ name: 'deliver', label: '配送订单', component: RiderView, icon: Van })
+  if (can('dish:create')) list.push({ name: 'dishes', label: '菜品管理', component: DishManage, icon: Dish })
+  if (can('user:read')) list.push({ name: 'users', label: '用户管理', component: UserManage, icon: User })
+  if (can('announcement:read')) list.push({ name: 'notice', label: '公告', component: AnnouncementView, icon: Bell })
+  if (can('role:read')) list.push({ name: 'roles', label: '角色管理', component: RoleManage, icon: Key })
+  if (can('user:manage')) list.push({ name: 'game', label: '小游戏', component: MiniGame, icon: Trophy })
   return list
 })
 
@@ -180,96 +200,219 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #909399;
+  color: var(--text-secondary);
+  background: var(--page-bg);
 }
 .layout {
   min-height: 100vh;
-  background: #f5f6f8;
+  background:
+    radial-gradient(circle at 8% 0%, rgba(255, 183, 77, 0.09), transparent 28%),
+    var(--page-bg);
 }
 .header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  height: 78px;
+  padding: 0 28px;
+  background: rgba(255, 255, 255, 0.88);
+  border-bottom: 1px solid rgba(31, 35, 48, 0.06);
+  box-shadow: 0 8px 30px rgba(31, 35, 48, 0.035);
+  backdrop-filter: blur(18px);
+}
+.header-inner {
+  width: 100%;
+  max-width: 1480px;
+  height: 100%;
+  margin: 0 auto;
   display: flex;
   align-items: center;
   gap: 28px;
-  background: #fff;
-  border-bottom: 1px solid #ebeef5;
-  padding: 0 24px;
-  height: 60px;
-  position: sticky;
-  top: 0;
-  z-index: 10;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
 }
 .brand {
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 17px;
-  font-weight: 700;
-  color: #303133;
-  white-space: nowrap;
+  gap: 11px;
+  flex-shrink: 0;
 }
 .logo {
-  display: inline-block;
-  animation: bob 3s ease-in-out infinite;
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  color: #fff;
+  font-size: 23px;
+  background: linear-gradient(145deg, #ff8a3d, #ff5a36);
+  box-shadow: 0 8px 18px rgba(255, 100, 50, 0.25);
+  transform: rotate(-4deg);
 }
-@keyframes bob {
-  0%, 100% { transform: translateY(0) rotate(0deg); }
-  50% { transform: translateY(-3px) rotate(-6deg); }
+.brand-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  white-space: nowrap;
+}
+.brand-copy strong {
+  color: var(--text-primary);
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+.brand-copy small {
+  color: var(--text-tertiary);
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
 }
 .tabs {
+  min-width: 0;
   display: flex;
-  gap: 4px;
+  align-items: center;
+  gap: 5px;
   flex: 1;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.tabs::-webkit-scrollbar {
+  display: none;
 }
 .tab {
   position: relative;
+  flex-shrink: 0;
   border: none;
   background: transparent;
-  padding: 8px 16px;
-  font-size: 14px;
-  color: #606266;
+  padding: 10px 13px;
+  color: var(--text-secondary);
   cursor: pointer;
-  border-radius: 8px;
-  transition: color 0.2s ease, background-color 0.2s ease;
+  border-radius: 12px;
+  transition: color 0.2s ease, background-color 0.2s ease, transform 0.2s ease;
+}
+.tab-content {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  line-height: 20px;
+  white-space: nowrap;
+}
+.tab-content .el-icon {
+  font-size: 16px;
 }
 .tab:hover {
-  background: #fff7ed;
-  color: #ea580c;
+  background: #fff5ef;
+  color: var(--brand-primary);
 }
 .tab.active {
-  color: #ea580c;
-  font-weight: 600;
-  background: #fff1e6;
+  color: var(--brand-primary);
+  font-weight: 700;
+  background: linear-gradient(135deg, #fff1e8, #fff7ed);
+  box-shadow: inset 0 0 0 1px rgba(255, 106, 53, 0.07);
 }
 .tab.active::after {
   content: '';
   position: absolute;
   left: 50%;
-  bottom: -3px;
-  width: 18px;
+  bottom: 3px;
+  width: 16px;
   height: 3px;
-  border-radius: 2px;
-  background: #ea580c;
+  border-radius: 99px;
+  background: var(--brand-primary);
   transform: translateX(-50%);
-  animation: grow 0.25s ease-out;
-}
-@keyframes grow {
-  from { width: 0; opacity: 0; }
-  to { width: 18px; opacity: 1; }
 }
 .user-box {
   display: flex;
   align-items: center;
   gap: 10px;
+  flex-shrink: 0;
+  padding-left: 18px;
+  border-left: 1px solid var(--border-light);
 }
-.tab-badge :deep(.el-badge__content) {
-  transform: translate(100%, -35%);
+.avatar {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: #9a431f;
+  background: linear-gradient(145deg, #ffe5d5, #fff1d6);
+  border: 2px solid #fff;
+  box-shadow: 0 3px 10px rgba(120, 72, 35, 0.12);
+  font-size: 14px;
+  font-weight: 800;
+}
+.user-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
 }
 .nickname {
-  color: #606266;
-  font-size: 14px;
+  max-width: 100px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.user-role {
+  color: var(--text-tertiary);
+  font-size: 11px;
+}
+.logout-btn {
+  margin-left: 4px;
+  color: var(--text-tertiary) !important;
+  font-size: 12px !important;
+}
+.logout-btn:hover {
+  color: var(--brand-primary) !important;
+}
+.tab-badge :deep(.el-badge__content) {
+  transform: translate(85%, -30%);
+  border: 2px solid #fff;
+  box-shadow: none;
 }
 .main {
-  padding: 18px 24px 32px;
+  padding: 26px 28px 44px;
+}
+.main-inner {
+  width: 100%;
+  max-width: 1480px;
+  margin: 0 auto;
+}
+@media (max-width: 1100px) {
+  .header { padding: 0 18px; }
+  .header-inner { gap: 16px; }
+  .brand-copy small { display: none; }
+  .tab { padding: 9px 10px; }
+  .tab-content .el-icon { display: none; }
+  .user-meta { display: none; }
+  .user-box { padding-left: 12px; }
+}
+@media (max-width: 768px) {
+  .header {
+    height: auto;
+    min-height: 116px;
+    padding: 12px 16px 0;
+  }
+  .header-inner {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .brand { flex: 1; }
+  .logo { width: 36px; height: 36px; border-radius: 12px; font-size: 20px; }
+  .brand-copy strong { font-size: 15px; }
+  .user-box { border-left: 0; padding-left: 0; }
+  .avatar { width: 32px; height: 32px; }
+  .logout-btn span { display: none; }
+  .tabs {
+    order: 3;
+    width: 100%;
+    flex-basis: 100%;
+    padding-bottom: 8px;
+  }
+  .tab { padding: 8px 12px; }
+  .tab-content .el-icon { display: inline-flex; }
+  .main { padding: 18px 14px 32px; }
 }
 </style>
