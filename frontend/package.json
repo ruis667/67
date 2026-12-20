@@ -1,7 +1,7 @@
 {
-  "name": "book-management",
+  "name": "takeaway-order-system",
   "version": "1.0.0",
-  "description": "图书管理系统 - Vue 3项目",
+  "description": "外卖点单系统 - Vue 3 项目",
   "type": "module",
   "scripts": {
     "dev": "vite",
