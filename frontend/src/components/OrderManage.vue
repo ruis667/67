@@ -60,7 +60,7 @@
         </template>
       </el-table-column>
       <el-table-column prop="createdAt" label="下单时间" width="160" />
-      <el-table-column label="操作" width="230" fixed="right">
+      <el-table-column label="操作" width="300" fixed="right">
         <template #default="{ row }">
           <template v-if="row.status === 'PENDING'">
             <el-button size="small" type="success" @click="accept(row)">接单</el-button>
@@ -71,6 +71,9 @@
           <el-badge class="chat-badge" :value="unreadOf(row.id)" :hidden="!unreadOf(row.id)" :max="99">
             <el-button size="small" @click="openChat(row)">留言</el-button>
           </el-badge>
+          <!-- 删除：只对拥有 order:delete 权限的角色显示，且只能删除已结束的订单 -->
+          <el-button v-if="canDelete && FINISHED.includes(row.status)" class="delete-btn" size="small" type="danger" plain
+                     @click="confirmDelete(row)">删除</el-button>
         </template>
       </el-table-column>
     </el-table>
@@ -93,12 +96,20 @@
 </template>
 
 <script setup>
-import { onMounted, reactive, ref } from 'vue'
-import { ElMessage } from 'element-plus'
-import { pageAllOrders, acceptOrder, completeOrder, rejectOrder } from '../api/merchant'
+import { computed, onMounted, reactive, ref } from 'vue'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import { pageAllOrders, acceptOrder, completeOrder, rejectOrder, deleteOrder } from '../api/merchant'
 import OrderChat from './OrderChat.vue'
 import { unreadOf } from '../store/unread'
 import { ORDER_STATUS, statusText, statusType } from '../constants'
+
+// 当前登录用户拥有的权限（由 App.vue 传入），决定是否显示删除按钮
+const props = defineProps({
+  permissions: { type: Array, default: () => [] }
+})
+const canDelete = computed(() => props.permissions.includes('order:delete'))
+// 已结束的订单才允许删除，和后端规则保持一致
+const FINISHED = ['COMPLETED', 'REJECTED', 'CANCELLED']
 
 const query = reactive({ status: '', keyword: '', page: 1, size: 5 })
 const orders = ref([])
@@ -180,6 +191,18 @@ const confirmReject = async () => {
   }
 }
 
+const confirmDelete = async (row) => {
+  try {
+    await ElMessageBox.confirm(
+      `确定删除订单 ${row.orderNo} 吗？订单的明细和留言会一并删除，删除后无法恢复。`,
+      '删除订单', { type: 'warning', confirmButtonText: '删除', cancelButtonText: '取消' }
+    )
+  } catch {
+    return // 用户点了取消
+  }
+  await action(deleteOrder, row, '已删除')
+}
+
 onMounted(load)
 </script>
 
@@ -196,6 +219,7 @@ onMounted(load)
 .muted { color: #a5aab4; }
 .chat-badge { margin-left: 8px; }
 .chat-badge :deep(.el-badge__content) { border: 2px solid #fff; box-shadow: none; }
+.delete-btn { margin-left: 8px; }
 @media (max-width: 768px) {
   .manage-panel :deep(.el-card__body) { padding: 14px; }
   .toolbar :deep(.el-input), .toolbar :deep(.el-select) { width: 100% !important; }

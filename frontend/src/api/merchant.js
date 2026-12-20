@@ -27,6 +27,9 @@ export const rejectOrder = (id, reason) => http.post(`/orders/${id}/reject`, { r
 
 export const cancelOrder = (id) => http.post(`/orders/${id}/cancel`)
 
+// 管理员删除已结束的订单（已完成 / 已驳回 / 已取消）；进行中的订单后端返回 409
+export const deleteOrder = (id) => http.delete(`/orders/${id}`)
+
 /* ---------------- 外卖员配送 ---------------- */
 
 // { available: 可接的配送订单, mine: 我接的配送订单 }

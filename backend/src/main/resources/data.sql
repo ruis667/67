@@ -22,6 +22,7 @@ INSERT IGNORE INTO permissions (code, name) VALUES
 ('order:complete', '确认送达'),
 ('order:reject',   '驳回订单'),
 ('order:cancel',   '取消自己的订单'),
+('order:delete',   '删除已结束的订单'),
 ('order:read:deliver', '查看待配送订单'),
 ('order:grab',    '接配送单'),
 ('order:deliver', '外卖员确认送达'),
