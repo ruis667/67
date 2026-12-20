@@ -2,10 +2,14 @@ package org.example.service;
 
 import org.example.dao.DishDao;
 import org.example.dao.OrderDao;
+import org.example.dao.OrderMessageDao;
+import org.example.dao.UserDao;
 import org.example.domain.Dish;
 import org.example.domain.Order;
 import org.example.domain.OrderItem;
+import org.example.domain.OrderMessage;
 import org.example.domain.OrderStatus;
+import org.example.domain.User;
 import org.example.dto.OrderCreateRequest;
 import org.example.dto.PageResult;
 import org.example.exception.ApiException;
@@ -23,7 +27,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * 订单核心业务：下单 → 接单 / 驳回 → 完成，以及顾客取消。
+ * 订单核心业务：下单 → 接单 / 驳回 → 外卖员接单配送 → 确认送达，以及顾客取消。
  * 状态流转一律走 {@link OrderStatus#canTransition(String, String)}，
  * 非法跳转（例如把已完成的单再驳回）返回 409。
  */
@@ -35,6 +39,12 @@ public class OrderService {
 
     @Autowired
     private DishDao dishDao;
+
+    @Autowired
+    private OrderMessageDao messageDao;
+
+    @Autowired
+    private UserDao userDao;
 
     private static final DateTimeFormatter NO_FMT = DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
 
@@ -122,17 +132,94 @@ public class OrderService {
     }
 
     /**
-     * 查单条：顾客只能看自己的，商家/管理员可以看所有（越权返回 403）。
+     * 查单条：顾客只能看自己的，商家/管理员可以看所有，接了这单的外卖员也能看（越权返回 403）。
      */
     public Order get(int orderId, int currentUserId, boolean staff) {
         Order order = orderDao.findById(orderId);
         if (order == null) {
             throw ApiException.notFound("订单不存在");
         }
-        if (!staff && order.getUserId() != currentUserId) {
+        if (!staff && !isParticipant(order, currentUserId)) {
             throw ApiException.forbidden("无权查看别人的订单");
         }
         return order;
+    }
+
+    /** 这笔订单和当前用户有没有关系：下单的顾客，或接了单的外卖员 */
+    private boolean isParticipant(Order order, int userId) {
+        return order.getUserId() == userId
+                || (order.getRiderId() != null && order.getRiderId() == userId);
+    }
+
+    // ===================== 外卖员配送 =====================
+
+    /** 外卖员工作台：可接的配送订单 + 我手上的配送订单 */
+    public Map<String, List<Order>> deliverable(int riderId) {
+        List<Order> available = new ArrayList<>();
+        List<Order> mine = new ArrayList<>();
+        for (Order o : orderDao.findAccepted()) {
+            if (o.getRiderId() == null) {
+                available.add(o);
+            } else if (o.getRiderId() == riderId) {
+                mine.add(o);
+            }
+        }
+        Map<String, List<Order>> result = new LinkedHashMap<>();
+        result.put("available", available);
+        result.put("mine", mine);
+        return result;
+    }
+
+    /**
+     * 外卖员抢单：只有商家已接单、且还没有人接的订单才能接。
+     * 用一条带条件的 UPDATE 防止两个外卖员同时接到同一单。
+     */
+    @Transactional
+    public Order grab(int orderId, int riderId) {
+        Order order = orderDao.findById(orderId);
+        if (order == null) {
+            throw ApiException.notFound("订单不存在");
+        }
+        if (!OrderStatus.ACCEPTED.equals(order.getStatus())) {
+            throw ApiException.conflict("商家还没有接单，暂时不能配送，当前状态：" + order.getStatus());
+        }
+        if (orderDao.assignRider(orderId, riderId) == 0) {
+            throw ApiException.conflict("手慢了，这单已被其他外卖员接走");
+        }
+        // 在订单留言里留一条通知，顾客和商家不用问就知道是谁在送
+        postSystemNotice(orderId, riderId, "外卖员已接单，正在前往商家取餐");
+        return orderDao.findById(orderId);
+    }
+
+    /** 外卖员确认送达：只能确认自己接的、仍在配送中的订单 */
+    public Order deliver(int orderId, int riderId) {
+        Order order = orderDao.findById(orderId);
+        if (order == null) {
+            throw ApiException.notFound("订单不存在");
+        }
+        if (order.getRiderId() == null || order.getRiderId() != riderId) {
+            throw ApiException.forbidden("这不是你接的配送单");
+        }
+        if (orderDao.deliverByRider(orderId, riderId) == 0) {
+            throw ApiException.conflict("订单当前状态为 " + order.getStatus() + "，不能确认送达");
+        }
+        postSystemNotice(orderId, riderId, "外卖员已确认送达，感谢使用");
+        return orderDao.findById(orderId);
+    }
+
+    private void postSystemNotice(int orderId, int actorId, String text) {
+        User actor = userDao.findById(actorId);
+        OrderMessage notice = new OrderMessage();
+        notice.setOrderId(orderId);
+        notice.setSenderId(actorId);          // 记在实际操作的人名下：操作者自己不会看到「未读」
+        notice.setSenderName(actor == null ? "系统通知" : displayName(actor));
+        notice.setSenderRole("SYSTEM");
+        notice.setContent(text);
+        messageDao.insert(notice);
+    }
+
+    private String displayName(User user) {
+        return user.getNickname() == null || user.getNickname().isBlank() ? user.getUsername() : user.getNickname().trim();
     }
 
     public Order accept(int orderId) {

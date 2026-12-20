@@ -21,7 +21,7 @@
           :class="{ active: tab === t.name }"
           @click="switchTab(t.name)"
         >
-          <el-badge v-if="t.name === 'mine' || t.name === 'manage'" class="tab-badge"
+          <el-badge v-if="['mine', 'manage', 'deliver'].includes(t.name)" class="tab-badge"
                     :value="unread.total" :hidden="unread.total <= 0" :max="99">
             <span>{{ t.label }}</span>
           </el-badge>
@@ -52,6 +52,7 @@ import Register from './components/Register.vue'
 import MenuView from './components/MenuView.vue'
 import MyOrders from './components/MyOrders.vue'
 import OrderManage from './components/OrderManage.vue'
+import RiderView from './components/RiderView.vue'
 import DishManage from './components/DishManage.vue'
 import UserManage from './components/UserManage.vue'
 import MiniGame from './components/MiniGame.vue'
@@ -74,11 +75,13 @@ const primaryRole = computed(() => {
   return user.value.role || 'CUSTOMER'
 })
 
-// 按权限生成导航：有权限才显示
+// 按权限生成导航：有权限才显示（外卖员没有点单权限，所以看不到「点单」）
 const tabs = computed(() => {
-  const list = [{ name: 'menu', label: '点单', component: MenuView }]
+  const list = []
+  if (can('dish:read')) list.push({ name: 'menu', label: '点单', component: MenuView })
   if (can('order:read:self')) list.push({ name: 'mine', label: '我的订单', component: MyOrders })
   if (can('order:read:all')) list.push({ name: 'manage', label: '订单管理', component: OrderManage })
+  if (can('order:read:deliver')) list.push({ name: 'deliver', label: '配送订单', component: RiderView })
   if (can('dish:create')) list.push({ name: 'dishes', label: '菜品管理', component: DishManage })
   if (can('user:read')) list.push({ name: 'users', label: '用户管理', component: UserManage })
   if (can('announcement:read')) list.push({ name: 'notice', label: '公告', component: AnnouncementView })
@@ -89,7 +92,8 @@ const tabs = computed(() => {
 
 const activeComponent = computed(() => {
   const hit = tabs.value.find((t) => t.name === tab.value)
-  return hit ? hit.component : MenuView
+  // 当前标签已不可用（例如权限被改）时，退回到第一个可用标签
+  return hit ? hit.component : (tabs.value[0] || {}).component
 })
 
 const switchTab = (name) => {
@@ -109,7 +113,7 @@ const onLogin = (data) => {
     roles: data.roles || [],
     permissions: data.permissions || []
   }
-  tab.value = 'menu'
+  tab.value = (tabs.value[0] || {}).name || 'menu'
   startUnreadPolling()
 }
 
@@ -132,7 +136,7 @@ const refreshUser = async () => {
     const { data } = await getCurrentUser()
     user.value = { ...data, permissions: data.permissions || [] }
     if (!tabs.value.some((t) => t.name === tab.value)) {
-      tab.value = 'menu'
+      tab.value = (tabs.value[0] || {}).name || 'menu'
     }
   } catch (e) {
     // 401 由拦截器统一处理
@@ -152,6 +156,9 @@ onMounted(async () => {
     try {
       const { data } = await getCurrentUser()
       user.value = { ...data, permissions: data.permissions || [] }
+      if (!tabs.value.some((t) => t.name === tab.value)) {
+        tab.value = (tabs.value[0] || {}).name || 'menu'
+      }
       // 登录状态下每 5 秒刷新一次订单留言的未读数
       startUnreadPolling()
     } catch (e) {

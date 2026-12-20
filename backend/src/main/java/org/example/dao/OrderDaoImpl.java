@@ -62,22 +62,11 @@ public class OrderDaoImpl implements OrderDao {
     public Order findById(int id) {
         try {
             Order order = jdbcTemplate.queryForObject(
-                    "SELECT o.*, u.username AS user_name, DATE_FORMAT(o.created_at, '%Y-%m-%d %H:%i:%s') AS created_at_text "
-                            + "FROM orders o JOIN users u ON u.id = o.user_id WHERE o.id = ?",
-                    (rs, rowNum) -> {
-                        Order o = new Order();
-                        o.setId(rs.getInt("id"));
-                        o.setOrderNo(rs.getString("order_no"));
-                        o.setUserId(rs.getInt("user_id"));
-                        o.setUserName(rs.getString("user_name"));
-                        o.setStatus(rs.getString("status"));
-                        o.setTotalAmount(rs.getBigDecimal("total_amount"));
-                        o.setRemark(rs.getString("remark"));
-                        o.setAddress(rs.getString("address"));
-                        o.setRejectReason(rs.getString("reject_reason"));
-                        o.setCreatedAt(rs.getString("created_at_text"));
-                        return o;
-                    }, id);
+                    "SELECT o.*, u.username AS user_name, COALESCE(r.nickname, r.username) AS rider_name, "
+                            + "DATE_FORMAT(o.created_at, '%Y-%m-%d %H:%i:%s') AS created_at_text "
+                            + "FROM orders o JOIN users u ON u.id = o.user_id "
+                            + "LEFT JOIN users r ON r.id = o.rider_id WHERE o.id = ?",
+                    ROW_MAPPER, id);
             order.setItems(findItems(id));
             return order;
         } catch (Exception e) {
@@ -118,23 +107,12 @@ public class OrderDaoImpl implements OrderDao {
         params.add(size);
         params.add((long) (page - 1) * size);
         List<Order> items = jdbcTemplate.query(
-                "SELECT o.*, u.username AS user_name, DATE_FORMAT(o.created_at, '%Y-%m-%d %H:%i:%s') AS created_at_text "
-                        + "FROM orders o JOIN users u ON u.id = o.user_id" + w
+                "SELECT o.*, u.username AS user_name, COALESCE(r.nickname, r.username) AS rider_name, "
+                        + "DATE_FORMAT(o.created_at, '%Y-%m-%d %H:%i:%s') AS created_at_text "
+                        + "FROM orders o JOIN users u ON u.id = o.user_id "
+                        + "LEFT JOIN users r ON r.id = o.rider_id" + w
                         + " ORDER BY o.id DESC LIMIT ? OFFSET ?",
-                (rs, rowNum) -> {
-                    Order o = new Order();
-                    o.setId(rs.getInt("id"));
-                    o.setOrderNo(rs.getString("order_no"));
-                    o.setUserId(rs.getInt("user_id"));
-                    o.setUserName(rs.getString("user_name"));
-                    o.setStatus(rs.getString("status"));
-                    o.setTotalAmount(rs.getBigDecimal("total_amount"));
-                    o.setRemark(rs.getString("remark"));
-                        o.setAddress(rs.getString("address"));
-                    o.setRejectReason(rs.getString("reject_reason"));
-                    o.setCreatedAt(rs.getString("created_at_text"));
-                    return o;
-                }, params.toArray());
+                ROW_MAPPER, params.toArray());
 
         // 列表里带上明细，前端可以直接展开看点了什么
         for (Order o : items) {
@@ -149,4 +127,52 @@ public class OrderDaoImpl implements OrderDao {
                 "UPDATE orders SET status = ?, reject_reason = ? WHERE id = ? AND status = ?",
                 toStatus, rejectReason, id, fromStatus);
     }
+
+    @Override
+    public List<Order> findAccepted() {
+        List<Order> items = jdbcTemplate.query(
+                "SELECT o.*, u.username AS user_name, COALESCE(r.nickname, r.username) AS rider_name, "
+                        + "DATE_FORMAT(o.created_at, '%Y-%m-%d %H:%i:%s') AS created_at_text "
+                        + "FROM orders o LEFT JOIN users r ON r.id = o.rider_id "
+                        + "JOIN users u ON u.id = o.user_id "
+                        + "WHERE o.status = 'ACCEPTED' ORDER BY o.id ASC",
+                ROW_MAPPER);
+        for (Order o : items) {
+            o.setItems(findItems(o.getId()));
+        }
+        return items;
+    }
+
+    @Override
+    public int assignRider(int id, int riderId) {
+        return jdbcTemplate.update(
+                "UPDATE orders SET rider_id = ? WHERE id = ? AND status = 'ACCEPTED' AND rider_id IS NULL",
+                riderId, id);
+    }
+
+    @Override
+    public int deliverByRider(int id, int riderId) {
+        return jdbcTemplate.update(
+                "UPDATE orders SET status = 'COMPLETED' WHERE id = ? AND rider_id = ? AND status = 'ACCEPTED'",
+                id, riderId);
+    }
+
+    /** 订单列表 / 详情共用的行映射：带下单人、外卖员、明细 */
+    private static final RowMapper<Order> ROW_MAPPER = (rs, rowNum) -> {
+        Order o = new Order();
+        o.setId(rs.getInt("id"));
+        o.setOrderNo(rs.getString("order_no"));
+        o.setUserId(rs.getInt("user_id"));
+        o.setUserName(rs.getString("user_name"));
+        o.setStatus(rs.getString("status"));
+        o.setTotalAmount(rs.getBigDecimal("total_amount"));
+        o.setRemark(rs.getString("remark"));
+        o.setAddress(rs.getString("address"));
+        o.setRejectReason(rs.getString("reject_reason"));
+        int riderId = rs.getInt("rider_id");
+        o.setRiderId(rs.wasNull() ? null : riderId);
+        o.setRiderName(rs.getString("rider_name"));
+        o.setCreatedAt(rs.getString("created_at_text"));
+        return o;
+    };
 }
