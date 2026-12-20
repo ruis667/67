@@ -26,6 +26,7 @@ powershell -NoProfile -Command "$c=Get-NetTCPConnection -LocalPort %APP_PORT% -S
 goto frontend
 
 :start_backend
+if not exist "%~dp0application-local.yml" if not defined DB_PASSWORD goto missing_secrets
 echo [1/3] starting backend on port %APP_PORT% ...
 start "backend-%APP_PORT%" cmd /c "cd /d "%~dp0backend" && mvnw.cmd -q spring-boot:run -Dspring-boot.run.arguments=--server.port=%APP_PORT% > "%~dp0logs\backend.log" 2>&1"
 
@@ -100,6 +101,15 @@ echo ==========================================
 start "" "http://localhost:%FRONTEND_PORT%"
 pause
 exit /b 0
+
+:missing_secrets
+echo.
+echo [ERROR] application-local.yml not found in the repository root.
+echo         The backend needs DB_PASSWORD and JWT_SECRET to start. They are never stored in the repository.
+echo         Fix: create application-local.yml next to start.bat and fill in the two values listed in .env.example,
+echo              or set them as environment variables. See README "Run steps", step 1.
+pause
+exit /b 1
 
 :no_port
 echo [ERROR] no free port found (8080-8120 / 3000-3020 all busy).

@@ -136,7 +136,7 @@ Payload 里常用的几个"标准字段"（都是 3 个字母的缩写）：
 Signature = HMACSHA256( Header + "." + Payload ,  密钥 )
 ```
 
-- **密钥（secret）只有服务器知道**，在我们项目里就是 `JwtUtil` 中的 `SECRET_KEY`。
+- **密钥（secret）只有服务器知道**，在我们项目里由配置项 `JWT_SECRET`（环境变量或本机私有的 `application-local.yml`）注入到 `JwtUtil`，不写在代码里。
 - 服务器收到 token 后，会用自己的密钥把 Header + Payload **重新算一遍签名**，再和 token 里带的签名比较：
   - 一致 → 内容没被改过 ✅
   - 不一致 → 被篡改了，拒绝 ❌
@@ -359,7 +359,7 @@ Header: Authorization: Bearer eyJhbGc...
 ### ❓ 思考题（写在笔记本上）
 
 1. 用户点了"退出登录"，但他的 token 之前被别人复制走了，别人还能用吗？怎么改进？
-2. 我们项目里的 `SECRET_KEY` 直接写在 `JwtUtil.java` 中，这样做有什么问题？应该怎么改？
+2. 以前项目里的签名密钥直接写在 `JwtUtil.java` 中并提交到了仓库，这样做有什么问题？现在改成从 `JWT_SECRET` 配置读取，为什么更安全？
 3. 用户修改了密码，旧的 token 还有效吗？这合理吗？
 4. Session 和 JWT 各有什么优缺点？你觉得什么场景用 Session 更好？
 

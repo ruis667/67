@@ -65,7 +65,7 @@
 | 后端 | Spring Boot 3.5、Spring Security 6.5、Spring JDBC（JdbcTemplate） |
 | 认证 | JWT（jjwt 0.12.3，HS512）+ BCrypt 密码加密 + 注销黑名单 |
 | 数据库 | MySQL 5.7（utf8mb4） |
-| 测试 | JUnit 5 + MockMvc（83 个用例）+ JaCoCo 覆盖率 |
+| 测试 | JUnit 5 + MockMvc（86 个用例）+ JaCoCo 覆盖率 |
 
 ## 四、系统架构图
 
@@ -309,10 +309,12 @@ start.bat
 装了 Docker Desktop 的机器可以直接：
 
 ```bash
+cp .env.example .env        # Windows 用 copy .env.example .env，然后填写 DB_PASSWORD 和 JWT_SECRET
 docker compose up -d --build
 # 前端 http://localhost:3000   后端 http://localhost:8080/restCase2
 ```
 
+- 启动前必须先在 `.env` 里填写 `DB_PASSWORD` 和 `JWT_SECRET`（`.env` 已被 `.gitignore` 忽略），否则 `docker compose` 会直接报错退出，不会用默认密码启动
 - `mysql` 容器首次启动会自动执行 `schema.sql` + `data.sql`
 - `backend` 等 MySQL healthcheck 通过后启动
 - `frontend` 用 Nginx 托管静态文件，并把 `/restCase2` 反向代理到后端
@@ -336,7 +338,15 @@ mysql -uroot -p --default-character-set=utf8mb4 springtest < backend/src/main/re
 > ```
 ```
 
-默认连接 `root / ***REMOVED-CRED***`。如果本机 MySQL 密码不同，把 `backend/src/main/resources/application.properties` 里的数据库密码改成你的（或设置环境变量 `DB_PASSWORD`）。
+**配置密码和密钥（只做一次，必做）**：仓库里不保存任何数据库密码和 JWT 密钥，它们只从环境变量 `DB_PASSWORD`、`JWT_SECRET` 读取。在本机新建仓库根目录的 `application-local.yml`（已被 `.gitignore` 忽略，不会提交），内容如下：
+
+```yaml
+# 本机私有配置，不要提交到仓库
+DB_PASSWORD: "你的 MySQL 密码"
+JWT_SECRET: "至少 32 个字符的随机字符串，可用 openssl rand -base64 48 生成"
+```
+
+后端在 `backend/` 目录下启动，会自动向上找到仓库根目录的这个文件；不建该文件而直接设置同名环境变量也可以。缺少任意一项、或 `JWT_SECRET` 不足 32 个字符时，后端会启动失败并给出提示。各变量含义见 [`.env.example`](.env.example)。
 
 > Windows 下务必带 `--default-character-set=utf8mb4`，否则中文种子数据会按 GBK 解读成乱码。
 
@@ -361,12 +371,12 @@ npm run dev                # http://localhost:3000，已代理 /restCase2 → 80
 
 ```bash
 cd backend
-mvn test                                  # 83 个用例
+mvn test                                  # 86 个用例
 mvn jacoco:report                         # 覆盖率报告
 start target/site/jacoco/index.html       # Windows 打开报告
 ```
 
-当前覆盖率（83 个用例）：**行覆盖 79.8%（1096/1374）· 分支覆盖 56.5%（322/570）· Service 层行覆盖 71.7%（301/420）**。
+当前覆盖率（86 个用例）：**行覆盖 79.9%（1109/1388）· 分支覆盖 56.5%（329/582）· Service 层行覆盖 71.7%（301/420）**。
 
 ![覆盖率报告](docs/screenshots/coverage.png)
 
@@ -391,7 +401,7 @@ start target/site/jacoco/index.html       # Windows 打开报告
 | 业务 | 下单时把数量改成 0 / 999 | **400**（非法输入被后端拒绝） |
 | 业务 | 下单时不填配送地址 | **400**（提示“请填写配送地址”） |
 | 业务 | 菜品列表翻页、搜索「红烧」 | 分页与搜索生效 |
-| 测试 | `mvn test` 现场跑 | 83 个用例全绿 |
+| 测试 | `mvn test` 现场跑 | 86 个用例全绿 |
 | 测试 | 打开 `target/site/jacoco/index.html` | 覆盖率报告 |
 | AI | 见下一节 | — |
 
