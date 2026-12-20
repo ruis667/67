@@ -21,7 +21,11 @@
           :class="{ active: tab === t.name }"
           @click="switchTab(t.name)"
         >
-          {{ t.label }}
+          <el-badge v-if="t.name === 'mine' || t.name === 'manage'" class="tab-badge"
+                    :value="unread.total" :hidden="unread.total <= 0" :max="99">
+            <span>{{ t.label }}</span>
+          </el-badge>
+          <span v-else>{{ t.label }}</span>
         </button>
       </nav>
 
@@ -55,6 +59,7 @@ import AnnouncementView from './components/AnnouncementView.vue'
 import RoleManage from './components/RoleManage.vue'
 import { getCurrentUser, logout, hasToken } from './api/auth'
 import { ROLE_TEXT, ROLE_TYPE } from './constants'
+import { unread, startUnreadPolling, stopUnreadPolling } from './store/unread'
 
 const ready = ref(false)
 const user = ref(null)
@@ -105,6 +110,7 @@ const onLogin = (data) => {
     permissions: data.permissions || []
   }
   tab.value = 'menu'
+  startUnreadPolling()
 }
 
 const onRegistered = () => {
@@ -113,6 +119,7 @@ const onRegistered = () => {
 
 const doLogout = async () => {
   await logout()
+  stopUnreadPolling()
   user.value = null
   view.value = 'login'
   ElMessage.success('已退出登录')
@@ -133,6 +140,7 @@ const refreshUser = async () => {
 }
 
 const onAuthExpired = () => {
+  stopUnreadPolling()
   user.value = null
   view.value = 'login'
   ElMessage.warning('登录已过期，请重新登录')
@@ -144,6 +152,8 @@ onMounted(async () => {
     try {
       const { data } = await getCurrentUser()
       user.value = { ...data, permissions: data.permissions || [] }
+      // 登录状态下每 5 秒刷新一次订单留言的未读数
+      startUnreadPolling()
     } catch (e) {
       user.value = null
     }
@@ -153,6 +163,7 @@ onMounted(async () => {
 
 onUnmounted(() => {
   window.removeEventListener('auth-expired', onAuthExpired)
+  stopUnreadPolling()
 })
 </script>
 
@@ -243,6 +254,9 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   gap: 10px;
+}
+.tab-badge :deep(.el-badge__content) {
+  transform: translate(100%, -35%);
 }
 .nickname {
   color: #606266;

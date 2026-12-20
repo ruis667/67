@@ -27,6 +27,15 @@ export const rejectOrder = (id, reason) => http.post(`/orders/${id}/reject`, { r
 
 export const cancelOrder = (id) => http.post(`/orders/${id}/cancel`)
 
+/* ---------------- 订单留言（客服） ---------------- */
+
+export const listOrderMessages = (id) => http.get(`/orders/${id}/messages`)
+
+export const sendOrderMessage = (id, content) => http.post(`/orders/${id}/messages`, { content })
+
+// { "订单id": 未读条数, ... }
+export const getUnreadMessages = () => http.get('/orders/messages/unread')
+
 /* ---------------- 用户管理（管理员） ---------------- */
 
 export const pageUsers = (params) => http.get('/users', { params })
