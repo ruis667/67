@@ -43,13 +43,12 @@
   animation: pulse-warning 1.8s ease-in-out infinite;
 }
 
-/* 卡片悬浮：轻微抬起 */
+/* 卡片悬浮：保持内容稳定，只强化层次 */
 .el-card {
-  transition: box-shadow 0.25s ease, transform 0.25s ease;
+  transition: box-shadow 0.25s ease, border-color 0.25s ease;
 }
 .el-card:hover {
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
-  transform: translateY(-2px);
+  border-color: rgba(255, 101, 52, 0.1);
 }
 
 /* 表格行悬浮 */
