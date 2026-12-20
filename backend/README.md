@@ -45,6 +45,7 @@ src/main/java/org/example/
 ├── dao/           JdbcTemplate 实现（参数化 SQL、分页）
 ├── domain/        User、Role、Permission、Dish、Order、OrderItem、OrderMessage、OrderStatus、Announcement
 ├── dto/           ApiResponse、PageResult、OrderCreateRequest
+├── vo/            UserVO、DishVO、OrderVO、RoleVO 等响应对象
 ├── security/      CurrentUser、TokenBlacklist、LoginAttemptService
 ├── util/          JwtUtil
 └── exception/     ApiException、GlobalExceptionHandler
@@ -56,4 +57,4 @@ src/main/java/org/example/
 
 ## 测试
 
-当前共 87 个测试用例，分布在 `src/test/java/org/example/`；测试类、必测场景与当前覆盖率见根目录 [README](../README.md)。
+当前共 104 个测试用例，分布在 `src/test/java/org/example/`；测试类、必测场景与当前覆盖率见根目录 [README](../README.md)。

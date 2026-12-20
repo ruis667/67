@@ -49,8 +49,8 @@
 
 | 姓名 | 学号 | 负责模块 | 主要文件/目录 | 贡献比例 |
 | --- | --- | --- | --- | ---: |
-| 袁靖卿（@ruis667） | 24219111239 | 项目架构；认证与安全；RBAC；菜品、订单、公告的基础业务；分页搜索、统一响应与异常处理；测试与部署文档 | `backend/src/main/java/org/example/{config,controller,service,dao,security,util}/`<br>`backend/src/test/java/org/example/`<br>`frontend/src/App.vue`、`frontend/src/api/`<br>`docker-compose.yml`、`start.bat`、`stop.bat`、`README.md` | 50% |
-| 宋永凯（@2646337486-cmd） | 24219111236 | 菜品库存与售罄；下单配送地址；订单留言与未读提醒；外卖员角色和配送流程；前端界面改版；MySQL 5.7 兼容与环境变量配置修复 | `backend/src/main/java/org/example/service/{DishService,OrderService,OrderMessageService}.java`<br>`backend/src/main/java/org/example/controller/OrderMessageController.java`<br>`backend/src/main/java/org/example/dao/OrderMessageDaoImpl.java`<br>`frontend/src/components/`、`frontend/src/store/unread.js`<br>`backend/src/test/java/org/example/{StockTest,DeliveryAddressTest,OrderMessageTest,RiderTest,SecretsConfigTest}.java`<br>`docs/sql/` | 50% |
+| 袁靖卿（@ruis667） | 24219111239 | 项目架构；认证与安全；RBAC；菜品、订单、公告的基础业务；分页搜索、统一响应与异常处理；测试与部署文档 | `backend/src/main/java/org/example/{config,controller,service,dao,security,util}/`<br>`backend/src/test/java/org/example/`<br>`frontend/src/App.vue`、`frontend/src/api/`<br>`docker-compose.yml`、`start.bat`、`stop.bat`、`README.md` | 70% |
+| 宋永凯（@2646337486-cmd） | 24219111236 | 菜品库存与售罄；下单配送地址；订单留言与未读提醒；外卖员角色和配送流程；前端界面改版；订单删除与响应 VO 重构；MySQL 5.7 兼容、安全加固与环境变量配置修复 | `backend/src/main/java/org/example/service/{DishService,OrderService,OrderMessageService}.java`<br>`backend/src/main/java/org/example/controller/OrderMessageController.java`<br>`backend/src/main/java/org/example/dao/OrderMessageDaoImpl.java`<br>`backend/src/main/java/org/example/vo/`<br>`frontend/src/components/`、`frontend/src/store/unread.js`<br>`backend/src/test/java/org/example/{StockTest,DeliveryAddressTest,OrderMessageTest,RiderTest,SecretsConfigTest,AdminOrderDeleteTest,ResponseVoTest,SecurityHardeningTest}.java`<br>`docs/sql/` | 30% |
 | **合计** | — | — | — | **100%** |
 
 > 两人均提交了后端业务代码和单元测试代码；贡献比例由两位成员共同确认。Git 提交记录和 GitHub 贡献者页面均可核对。
@@ -59,7 +59,7 @@
 
 - `main` 为主分支，功能在 `feature/*`、修复在 `fix/*` 分支开发；
 - 合并使用 Pull Request，合并前由另一位成员在 GitHub 上 review 并点击 **Approve**；
-- 近期安全修复（`#7`）和 MySQL 5.7 兼容性修复（`#8`）均已由另一位成员 review 后合并；后续改动继续执行同一流程；
+- PR `#7` 到 `#14` 的安全加固、MySQL 5.7 兼容、订单 CRUD、响应 VO 重构和文档更新均已由另一位成员 review 后合并；后续改动继续执行同一流程；
 - 分支、提交信息和敏感信息约定见 [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md)。
 
 ## 三、技术栈
@@ -72,7 +72,7 @@
 | 数据库 | MySQL 5.7.44（utf8mb4）+ mysql-connector-j 9.5.0 |
 | 接口文档 | springdoc-openapi 2.8.5（Swagger UI） |
 | 前端 | Vue 3.5.25、Element Plus 2.12.0、Axios 1.13.2、Vite 5.4.21 |
-| 测试 | JUnit 5 + MockMvc + JaCoCo 0.8.12（87 个用例） |
+| 测试 | JUnit 5 + MockMvc + JaCoCo 0.8.12（104 个用例） |
 | 构建/部署 | Maven Wrapper 3.9.9；Docker Compose（可选） |
 | 缓存 | 未使用 Redis（可选技术） |
 
@@ -106,8 +106,10 @@ flowchart LR
 | 控制层 | `controller` | 路由、参数接收、`@PreAuthorize` 权限声明、接口返回 |
 | 业务层 | `service` | 参数校验、RBAC 权限来源、业务规则、订单状态机、数据归属校验、事务 |
 | 数据层 | `dao` | JdbcTemplate 参数化 SQL、分页查询、行映射 |
-| 领域 / DTO | `domain`、`dto` | 用户、角色、菜品类、订单类、分页结果、统一下单请求与统一返回结构 |
+| 领域 / DTO / VO | `domain`、`dto`、`vo` | 数据库实体、请求 DTO、分页结果、统一返回结构，以及用户、菜品、订单、角色等响应 VO |
 | 安全 / 横切 | `security`、`util`、`exception` | 当前用户、Token 黑名单、登录失败计数、JWT 工具、统一异常处理 |
+
+业务接口通过 `vo` 包返回 `UserVO`、`DishVO`、`OrderVO`、`RoleVO` 等响应对象，不直接把数据库实体返回给前端。
 
 ### 4.3 从登录到接口权限校验
 
@@ -186,6 +188,7 @@ sequenceDiagram
 | `order:read:deliver` | 查看待配送订单 | ❌ | ❌ | ✅ | ✅ |
 | `order:grab` | 外卖员接配送单 | ❌ | ❌ | ✅ | ✅ |
 | `order:deliver` | 外卖员确认送达 | ❌ | ❌ | ✅ | ✅ |
+| `order:delete` | 删除已结束的订单 | ❌ | ❌ | ❌ | ✅ |
 | `message:read` | 查看订单留言 | ✅ | ✅ | ✅ | ✅ |
 | `message:send` | 发送订单留言 | ✅ | ✅ | ✅ | ✅ |
 | `announcement:read` | 查看公告 | ✅ | ✅ | ✅ | ✅ |
@@ -198,8 +201,8 @@ sequenceDiagram
 
 ### 5.3 权限如何落地
 
-1. **数据模型**：`users`、`roles`、`permissions`、`user_roles`、`role_permissions` 五张表。一个用户可拥有多个角色；权限数据不写在常量类中。
-2. **接口级校验**：菜品、订单操作、留言、用户、角色、公告等 Controller 方法使用 `@PreAuthorize("hasAuthority('…')")`；订单详情接口由 Service 根据本人、接单外卖员或 `order:read:all` 权限做归属校验；无权限返回 403。
+1. **数据模型**：`users`、`roles`、`permissions`、`user_roles`、`role_permissions` 五张表，当前种子数据含 24 个权限码。一个用户可拥有多个角色；权限数据不写在常量类中。
+2. **接口级校验**：菜品、订单操作、留言、用户、角色、公告等 Controller 方法使用 `@PreAuthorize("…")`；订单详情先校验 `order:read:self` / `order:read:all` / `order:read:deliver` 之一，再由 Service 根据本人、接单外卖员或商家/管理员身份做归属校验；无权限返回 403。
 3. **数据级校验**：顾客只能查看/取消自己的订单；外卖员只能查看自己接的配送单；订单留言只对订单当事人、商家和管理员开放。请求中修改订单 ID 不能越权访问别人的数据，越权返回 403。
 4. **权限实时生效**：JWT 中只保存用户名、`jti` 和用于展示的角色；`JwtAuthenticationFilter` 每次请求都通过 `CustomUserDetailsService` 从数据库重新读取最新的角色和权限，因此管理员修改角色或权限后，用户下一次请求即按新权限执行。
 5. **当前用户权限**：登录后可通过 `GET /auth/current` 获取当前用户的角色和权限列表。
@@ -363,7 +366,7 @@ stateDiagram-v2
 | 顾客 CUSTOMER | 看菜单（分页、关键词/分类筛选、只看在售）、查看库存、填写配送地址下单、我的订单（状态筛选、搜索、分页）、取消自己的待接单订单、查看公告、在订单详情中查看接单外卖员、订单留言与未读提醒 |
 | 商家 MERCHANT | 全部订单（状态/关键字筛选、分页）、接单、确认送达、驳回并填写原因、查看菜品、查看公告、订单留言与未读提醒 |
 | 外卖员 RIDER | 配送工作台（可接订单 / 我的配送，每 5 秒刷新）、接配送单、确认送达、订单留言与未读提醒、查看公告 |
-| 管理员 ADMIN | 顾客/商家/外卖员/管理员全部接口权限；菜品增删改、上下架与库存；用户增删改查、禁用/启用、分配多角色；角色增删改查与分配权限；公告发布、修改、隐藏、删除；Swagger 接口文档 |
+| 管理员 ADMIN | 顾客/商家/外卖员/管理员全部接口权限；菜品增删改、上下架与库存；删除已结束订单；用户增删改查、禁用/启用、分配多角色；角色增删改查与分配权限；公告发布、修改、隐藏、删除；Swagger 接口文档 |
 | 所有登录用户 | 退出登录（旧 token 服务端失效）、当前用户与权限、健康检查、查看 Swagger |
 
 > 管理员端的前端页面还附带一个本地小游戏，成绩只保存在浏览器 `localStorage`，不属于后端业务数据。
@@ -383,7 +386,7 @@ stateDiagram-v2
 { "code": 0, "message": "OK", "data": {}, "success": true }
 ```
 
-业务异常、参数校验错误、请求体格式错误、参数类型不匹配由 `GlobalExceptionHandler` 转为带 HTTP 状态码的 JSON；认证失败返回 401、权限不足返回 403、参数错误返回 400、状态冲突返回 409。登录接口失败统一提示「用户名或密码错误」，避免泄露用户是否存在。
+业务异常、参数校验错误、请求体格式错误、权限不足、不存在的路径、不支持的方法以及未预期异常，都会转为带 HTTP 状态码的统一 JSON；认证失败返回 401、权限不足返回 403、参数错误返回 400、状态冲突返回 409、未预期异常返回 500。响应不包含 Java 堆栈或内部异常信息；登录接口失败统一提示「用户名或密码错误」，避免泄露用户是否存在。
 
 ### 8.1 接口列表
 
@@ -402,7 +405,7 @@ stateDiagram-v2
 | POST | `/orders` | `order:create` | 下单；金额由后端计算，库存不足返回 409 |
 | GET | `/orders/my?status=&keyword=&page=&size=` | `order:read:self` | 我的订单（分页、搜索、状态筛选） |
 | GET | `/orders?status=&keyword=&page=&size=` | `order:read:all` | 全部订单（商家/管理员） |
-| GET | `/orders/{id}` | 登录 + 归属校验 | 订单详情：本人、接单外卖员或拥有 `order:read:all` 的人员可看 |
+| GET | `/orders/{id}` | `order:read:self` / `order:read:all` / `order:read:deliver` + 归属校验 | 订单详情：本人、接单外卖员或拥有 `order:read:all` 的人员可看 |
 | POST | `/orders/{id}/accept` | `order:accept` | 商家接单 |
 | POST | `/orders/{id}/complete` | `order:complete` | 商家确认送达 |
 | POST | `/orders/{id}/reject` | `order:reject` | 驳回，body `{"reason":"…"}` |
@@ -410,6 +413,7 @@ stateDiagram-v2
 | GET | `/orders/deliverable` | `order:read:deliver` | 外卖员工作台：可接配送单和我的配送单 |
 | POST | `/orders/{id}/grab` | `order:grab` | 外卖员接配送单 |
 | POST | `/orders/{id}/deliver` | `order:deliver` | 外卖员确认送达 |
+| DELETE | `/orders/{id}` | `order:delete` | 管理员删除已结束订单（COMPLETED / REJECTED / CANCELLED）；进行中返回 409 |
 | GET | `/orders/{id}/messages` | `message:read` | 订单留言；打开即推进已读位置 |
 | POST | `/orders/{id}/messages` | `message:send` | 发送留言（1~500 字） |
 | GET | `/orders/messages/unread` | `message:read` | 未读留言数 |
@@ -456,6 +460,8 @@ mysql -uroot -p --default-character-set=utf8mb4 springtest < backend/src/main/re
 ```
 
 `schema.sql` 会重建全部表；`data.sql` 使用 `INSERT IGNORE`，可以重复执行。数据库只需要提前存在，表和数据由上面两个脚本创建。
+
+> 如果演示库是旧版本留下的且没有重建，请补充执行 `docs/sql/upgrade-order-delete.sql`，为新功能增加 `order:delete` 权限；全新按上面步骤建库不需要执行。
 
 ### 9.3 配置本机密码和 JWT 密钥（必做）
 
@@ -560,10 +566,10 @@ mvnw.cmd test
 
 本次验证环境为 MySQL 5.7.44、JDK 17.0.12，结果如下：
 
-- **87 个用例，0 失败，0 错误，0 跳过**；
-- 87 个测试方法中，86 个业务/接口用例基于 JUnit 5 + MockMvc 且包含断言；另有 1 个 Spring 上下文加载测试（`DemoApplicationTests`）。没有被 `@Disabled` 的测试；
+- **104 个用例，0 失败，0 错误，0 跳过**；
+- 104 个测试方法中，103 个业务/接口用例基于 JUnit 5 + MockMvc 且包含断言；另有 1 个 Spring 上下文加载测试（`DemoApplicationTests`）。没有被 `@Disabled` 的测试；
 - 接口层 Controller 测试覆盖认证、RBAC、数据归属、订单流转、库存、留言、外卖员、公告、分页搜索、用户/角色管理等接口，数量远超任务书要求的 3 个；
-- 实际测试类：`AuthTest`、`RbacTest`、`OwnershipTest`、`RoleChangeTest`、`OrderFlowTest`、`StockTest`、`DeliveryAddressTest`、`OrderMessageTest`、`RiderTest`、`AnnouncementTest`、`PaginationSearchTest`、`HealthAndLockoutTest`、`SecretsConfigTest`、`DemoApplicationTests`。
+- 实际测试类：`AuthTest`、`RbacTest`、`OwnershipTest`、`RoleChangeTest`、`OrderFlowTest`、`StockTest`、`DeliveryAddressTest`、`OrderMessageTest`、`RiderTest`、`AnnouncementTest`、`PaginationSearchTest`、`HealthAndLockoutTest`、`SecretsConfigTest`、`AdminOrderDeleteTest`、`ResponseVoTest`、`SecurityHardeningTest`、`DemoApplicationTests`。
 
 ### 10.3 测试用例清单
 
@@ -582,8 +588,11 @@ mvnw.cmd test
 | `PaginationSearchTest` | 6 | 分页、关键字搜索、状态/角色筛选 |
 | `HealthAndLockoutTest` | 3 | 健康检查、连续登录失败锁定与成功清零 |
 | `SecretsConfigTest` | 3 | 必需密钥缺失、长度校验和配置加载 |
+| `AdminOrderDeleteTest` | 6 | 管理员删除已结束订单、非管理员 403、进行中订单 409、级联清理、删除权限归属 |
+| `ResponseVoTest` | 6 | 业务接口返回响应 VO、敏感字段不返回、统一响应结构 |
+| `SecurityHardeningTest` | 5 | 禁用账号旧 token 401、未预期异常 500 不泄漏、403/404/405 统一格式 |
 | `DemoApplicationTests` | 1 | Spring Boot 上下文加载 |
-| **合计** | **87** | |
+| **合计** | **104** | |
 
 必测场景与测试类对应：
 
@@ -597,11 +606,11 @@ mvnw.cmd test
 
 ### 10.4 覆盖率
 
-2026-12-20 在 MySQL 5.7.44 上运行 87 个用例后的 JaCoCo 结果：
+2026-12-20 在 MySQL 5.7.44 上运行 104 个用例后的 JaCoCo 结果：
 
-- 总行覆盖：**79.6%（1105 / 1388）**
-- 分支覆盖：**56.2%（327 / 582）**
-- Service 层行覆盖：**71.7%（301 / 420）**，达到任务书要求的 60% 以上
+- 总行覆盖：**81.8%（1192 / 1457）**
+- 分支覆盖：**57.3%（349 / 609）**
+- Service 层行覆盖：**73.6%（315 / 428）**，达到任务书要求的 60% 以上
 
 ![JaCoCo 覆盖率报告](docs/screenshots/coverage.png)
 
@@ -642,7 +651,6 @@ mvnw.cmd test
 ## 十四、已知限制与后续改进
 
 1. Token 黑名单和登录失败锁定计数目前是内存实现，服务重启后会清空；多实例部署时也不共享。
-2. 管理员禁用用户后，该用户的下一次登录会被拒绝；已签发的 JWT 在过期前仍然有效（当前没有 Token 版本号机制）。这是后续可以加强的点。
-3. 订单留言使用前端每 5 秒轮询刷新，没有使用 WebSocket；页面未打开时不会主动推送。
-4. 前端主要面向桌面/平板布局，尚未做完整的移动端适配。
-5. 支付、配送费计算和按距离自动派单未实现；订单采用取消/驳回等状态流转保留历史，不提供普通用户的物理删除。
+2. 订单留言使用前端每 5 秒轮询刷新，没有使用 WebSocket；页面未打开时不会主动推送。
+3. 前端主要面向桌面/平板布局，尚未做完整的移动端适配。
+4. 支付、配送费计算和按距离自动派单未实现；订单仅允许管理员删除已完成、已驳回或已取消的订单，进行中的订单不可物理删除。
