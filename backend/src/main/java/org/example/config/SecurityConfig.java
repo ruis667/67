@@ -18,7 +18,7 @@ import org.springframework.security.web.util.matcher.AntPathRequestMatcher;
  * Spring Security 总配置。
  *
  * 认证：无状态 JWT（每个请求带 Authorization: Bearer …）
- * 授权：接口方法上用 @PreAuthorize + 权限字符串（见 RolePermissions 的角色×权限矩阵）
+ * 授权：接口方法上用 @PreAuthorize + 权限字符串（权限来自数据库 role_permissions）
  */
 @Configuration
 @EnableWebSecurity

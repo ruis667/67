@@ -41,14 +41,14 @@
 > 另外做数据归属校验：顾客只能查看/取消自己的订单，越权返回 403。
 
 **对应代码**：
-- `security/RbacDao.java`、`dao/RbacDaoImpl.java`
-- `config/CustomUserDetailsService.java`（每请求重算 authorities）
-- `controller/*Controller.java` 上的 `@PreAuthorize`
-- `service/OrderService.java`（归属校验）
+- `backend/src/main/java/org/example/dao/RbacDao.java`、`dao/RbacDaoImpl.java`
+- `backend/src/main/java/org/example/config/CustomUserDetailsService.java`（每请求重算 authorities）
+- `backend/src/main/java/org/example/controller/*Controller.java` 上的 `@PreAuthorize`
+- `backend/src/main/java/org/example/service/OrderService.java`（归属校验）
 
 **人工修改**：
 - 删掉 AI 初稿里「权限写死在常量类」的做法，改为查 `role_permissions`；
-- 补上「注册接口不能被前端指定角色」（一律 CUSTOMER）；
+- 补上注册角色限制：公开注册只能为 CUSTOMER 或 RIDER，ADMIN / MERCHANT 只能由管理员分配；
 - 补数据归属校验（AI 初稿只做了 URL 级鉴权）。
 
 ### 3）核心业务流程（订单状态机）
@@ -61,9 +61,9 @@
 > 请给出 Service 层实现和对应的 MockMvc 测试。
 
 **对应代码**：
-- `domain/OrderStatus.java`（状态机集中定义）
-- `service/OrderService.java`
-- `tests/OrderFlowTest.java`
+- `backend/src/main/java/org/example/domain/OrderStatus.java`（状态机集中定义）
+- `backend/src/main/java/org/example/service/OrderService.java`
+- `backend/src/test/java/org/example/OrderFlowTest.java`
 
 **人工修改**：
 - 订单号初稿用「秒级时间戳 + 3 位随机数」，并发下会撞唯一索引 → 改为时间戳 + UUID 前 8 位；
