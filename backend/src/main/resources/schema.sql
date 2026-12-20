@@ -30,7 +30,7 @@ CREATE TABLE users (
 -- ---------- 角色（RBAC 表 2/5） ----------
 CREATE TABLE roles (
     id          INT AUTO_INCREMENT PRIMARY KEY,
-    code        VARCHAR(30)  NOT NULL UNIQUE COMMENT 'ADMIN / MERCHANT / CUSTOMER',
+    code        VARCHAR(30)  NOT NULL UNIQUE COMMENT 'ADMIN / MERCHANT / CUSTOMER / RIDER',
     name        VARCHAR(50)  NOT NULL,
     description VARCHAR(255),
     created_at  TIMESTAMP    DEFAULT CURRENT_TIMESTAMP
@@ -87,11 +87,14 @@ CREATE TABLE orders (
     remark        VARCHAR(255),
     address       VARCHAR(200)   COMMENT '配送地址（下单必填，由接口校验）',
     reject_reason VARCHAR(255),
+    rider_id     INT            COMMENT '接这单配送的外卖员，未接单为空',
     created_at    TIMESTAMP      DEFAULT CURRENT_TIMESTAMP,
     updated_at    TIMESTAMP      DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     CONSTRAINT fk_orders_user FOREIGN KEY (user_id) REFERENCES users (id),
+    CONSTRAINT fk_orders_rider FOREIGN KEY (rider_id) REFERENCES users (id) ON DELETE SET NULL,
     INDEX idx_orders_user (user_id),
-    INDEX idx_orders_status (status)
+    INDEX idx_orders_status (status),
+    INDEX idx_orders_rider (rider_id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
 
 -- ---------- 订单明细（订单 1 : N 明细） ----------

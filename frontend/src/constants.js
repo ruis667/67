@@ -10,13 +10,17 @@ export const ORDER_STATUS = {
 export const ROLE_TEXT = {
   CUSTOMER: '顾客',
   MERCHANT: '商家',
-  ADMIN: '管理员'
+  RIDER: '外卖员',
+  ADMIN: '管理员',
+  SYSTEM: '系统通知'
 }
 
 export const ROLE_TYPE = {
   CUSTOMER: 'info',
   MERCHANT: 'warning',
-  ADMIN: 'danger'
+  RIDER: 'success',
+  ADMIN: 'danger',
+  SYSTEM: 'info'
 }
 
 export const statusText = (s) => (ORDER_STATUS[s] ? ORDER_STATUS[s].text : s)

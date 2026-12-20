@@ -17,7 +17,8 @@
 | `____` | 后端 · 认证与安全 | Spring Security 配置、JWT 签发/校验/注销黑名单、BCrypt、异常处理 |
 | `____` | 后端 · 业务 | 菜品/订单 DAO 与 Service、订单状态机、分页搜索、RBAC 权限矩阵 |
 | `____` | 前端 | Vue 3 + Element Plus 页面、axios 拦截器、按权限渲染菜单、购物车与订单操作 |
-| `____` | 测试与文档 | 66 个后端测试、JaCoCo 覆盖率、README / 演示脚本 |
+| `____` | 测试与文档 | 后端测试、JaCoCo 覆盖率、README / 演示脚本 |
+| 宋永凯（24219111236） | 后端 · 库存 / 配送 / 客服 | 菜品库存与售罄（下单扣减、取消回补、防超卖）、下单必填配送地址、订单留言（顾客 / 商家 / 外卖员三方沟通与未读提醒）、外卖员角色（接配送单、确认送达），以及对应的 17 个单元测试与数据库升级脚本 |
 
 > 分工表按评分要求与「演示顺序」一致：先讲架构与 RBAC，再演示认证、权限、业务、测试。
 
@@ -28,14 +29,17 @@
 
 - **顾客**：手机上看今日菜单、搜索菜品、加入购物车下单（必须填写配送地址）、看订单状态、取消待接单的订单；
 - **商家**：看到全部订单，接单、确认送达、或填原因驳回（售罄）；
+- **外卖员**：在「配送订单」里接下商家已接单的订单，送达后确认送达；
+- **客服留言**：顾客、商家、外卖员可以在每一笔订单下留言沟通（例如「放在门口就行」「预计 10 分钟送达」），有未读提醒；
 - **管理员**：管理菜品（增删改、上下架）、管理用户角色（RBAC）。
 
-### 系统角色（3 个）
+### 系统角色（4 个）
 
 | 角色 | 代码 | 说明 |
 | --- | --- | --- |
 | 顾客 | `CUSTOMER` | 注册后的默认角色，只能下单、看/取消自己的订单 |
 | 商家 | `MERCHANT` | 看全部订单、接单、送达、驳回 |
+| 外卖员 | `RIDER` | 看待配送订单、接配送单、确认送达；注册时可自选 |
 | 管理员 | `ADMIN` | 菜品管理 + 用户角色管理 + 订单管理 |
 
 演示账号（应用启动时自动创建，密码都是 `abc123`）：
@@ -43,6 +47,7 @@
 | 账号 | 角色 |
 | --- | --- |
 | `customer` | CUSTOMER |
+| `rider` | RIDER（外卖员） |
 | `merchant` | MERCHANT |
 | `admin` | ADMIN |
 
@@ -60,14 +65,14 @@
 | 后端 | Spring Boot 3.5、Spring Security 6.5、Spring JDBC（JdbcTemplate） |
 | 认证 | JWT（jjwt 0.12.3，HS512）+ BCrypt 密码加密 + 注销黑名单 |
 | 数据库 | MySQL 5.7（utf8mb4） |
-| 测试 | JUnit 5 + MockMvc（66 个用例）+ JaCoCo 覆盖率 |
+| 测试 | JUnit 5 + MockMvc（83 个用例）+ JaCoCo 覆盖率 |
 
 ## 四、系统架构图
 
 ```mermaid
 flowchart LR
     subgraph Browser["浏览器（Vue 3 + Element Plus）"]
-        UI[页面：点单 / 我的订单 / 订单管理 / 菜品管理 / 用户管理]
+        UI[页面：点单 / 我的订单 / 订单管理 / 配送订单 / 菜品管理 / 用户管理]
         AX[axios 实例<br/>请求自动带 Authorization: Bearer token<br/>401 → 清 token 回登录页]
         UI --> AX
     end
@@ -81,7 +86,7 @@ flowchart LR
         F --> S --> C --> SV --> D
     end
 
-    DB[(MySQL<br/>users / dishes / orders / order_items)]
+    DB[(MySQL<br/>users / dishes / orders / order_items / order_messages)]
     AX -- HTTPS --> F
     D --> DB
 ```
@@ -131,6 +136,7 @@ erDiagram
         varchar remark
         varchar address "配送地址"
         varchar reject_reason
+        int rider_id FK "接单的外卖员，可空"
         timestamp created_at
     }
     ORDER_ITEMS {
@@ -141,6 +147,22 @@ erDiagram
         decimal price "下单时快照"
         int quantity
     }
+    ORDER_MESSAGES {
+        int id PK
+        int order_id FK
+        int sender_id "发消息的用户"
+        varchar sender_name "昵称快照"
+        varchar sender_role "CUSTOMER/MERCHANT/RIDER/ADMIN/SYSTEM"
+        varchar content "最多 500 字"
+        timestamp created_at
+    }
+    ORDER_MESSAGE_READS {
+        int order_id PK
+        int user_id PK
+        int last_read_id "该用户在这笔订单里读到的位置"
+    }
+    ORDERS ||--o{ ORDER_MESSAGES : "留言"
+    ORDERS ||--o{ ORDER_MESSAGE_READS : "已读位置"
 ```
 
 > 明细表故意保存了 `dish_name` / `price` 快照：菜品改价或删除，历史订单金额不受影响。
@@ -149,21 +171,26 @@ erDiagram
 
 ### 角色 × 权限矩阵
 
-| 权限 | 说明 | CUSTOMER | MERCHANT | ADMIN |
-| --- | --- | :---: | :---: | :---: |
-| `dish:read` | 查看菜单/菜品 | ✅ | ✅ | ✅ |
-| `dish:create` | 新增菜品 | ❌ | ❌ | ✅ |
-| `dish:update` | 修改/上下架菜品 | ❌ | ❌ | ✅ |
-| `dish:delete` | 删除菜品 | ❌ | ❌ | ✅ |
-| `order:create` | 下单 | ✅ | ❌ | ❌ |
-| `order:read:self` | 查看自己的订单 | ✅ | ❌ | ❌ |
-| `order:read:all` | 查看全部订单 | ❌ | ✅ | ✅ |
-| `order:accept` | 接单 | ❌ | ✅ | ✅ |
-| `order:complete` | 确认送达 | ❌ | ✅ | ✅ |
-| `order:reject` | 驳回订单 | ❌ | ✅ | ✅ |
-| `order:cancel` | 取消自己的待接单订单 | ✅ | ❌ | ❌ |
-| `user:read` | 查看用户列表 | ❌ | ❌ | ✅ |
-| `user:role` | 修改用户角色 | ❌ | ❌ | ✅ |
+| 权限 | 说明 | CUSTOMER | MERCHANT | RIDER | ADMIN |
+| --- | --- | :---: | :---: | :---: | :---: |
+| `dish:read` | 查看菜单/菜品 | ✅ | ✅ | ❌ | ✅ |
+| `dish:create` | 新增菜品 | ❌ | ❌ | ❌ | ✅ |
+| `dish:update` | 修改/上下架菜品 | ❌ | ❌ | ❌ | ✅ |
+| `dish:delete` | 删除菜品 | ❌ | ❌ | ❌ | ✅ |
+| `order:create` | 下单 | ✅ | ❌ | ❌ | ❌ |
+| `order:read:self` | 查看自己的订单 | ✅ | ❌ | ❌ | ❌ |
+| `order:read:all` | 查看全部订单 | ❌ | ✅ | ❌ | ✅ |
+| `order:accept` | 接单 | ❌ | ✅ | ❌ | ✅ |
+| `order:complete` | 商家确认送达 | ❌ | ✅ | ❌ | ✅ |
+| `order:reject` | 驳回订单 | ❌ | ✅ | ❌ | ✅ |
+| `order:cancel` | 取消自己的待接单订单 | ✅ | ❌ | ❌ | ❌ |
+| `order:read:deliver` | 查看待配送订单 | ❌ | ❌ | ✅ | ✅ |
+| `order:grab` | 接配送单 | ❌ | ❌ | ✅ | ✅ |
+| `order:deliver` | 外卖员确认送达 | ❌ | ❌ | ✅ | ✅ |
+| `message:read` | 查看订单留言 | ✅ | ✅ | ✅ | ✅ |
+| `message:send` | 发送订单留言 | ✅ | ✅ | ✅ | ✅ |
+| `user:read` | 查看用户列表 | ❌ | ❌ | ❌ | ✅ |
+| `user:role` | 修改用户角色 | ❌ | ❌ | ❌ | ✅ |
 
 矩阵存在数据库里（`roles` / `permissions` / `role_permissions` / `user_roles` 四张表 + `users`，共 5 张 RBAC 表），不写死在代码中；`/roles` 接口返回的就是这张表的数据，改完权限对已登录用户下一次请求即生效。
 
@@ -189,7 +216,7 @@ stateDiagram-v2
     PENDING --> ACCEPTED: 商家接单
     PENDING --> REJECTED: 商家驳回（必填原因）
     PENDING --> CANCELLED: 顾客取消
-    ACCEPTED --> COMPLETED: 商家确认送达
+    ACCEPTED --> COMPLETED: 确认送达（外卖员，或商家）
     COMPLETED --> [*]
     REJECTED --> [*]
     CANCELLED --> [*]
@@ -197,6 +224,9 @@ stateDiagram-v2
 
 非法跳转（如「待接单」直接完成、把已完成单再驳回）统一返回 **409 Conflict**；
 并且更新语句带 `WHERE status = ?` 条件，防止两个商家同时操作同一单。
+
+外卖员配送不新增状态：商家接单后订单进入 ACCEPTED，外卖员即可接下这单配送（`rider_id` 记录是谁接的）；送达后由外卖员点「确认送达」，订单变为 COMPLETED。商家仍可直接确认送达（自配送的情况）。
+抢单同样是一条带条件的 `UPDATE … WHERE status = 'ACCEPTED' AND rider_id IS NULL`，两个外卖员同时点接单时只有一个成功，另一个得到 **409**。
 
 ## 接口文档（Swagger UI）
 
@@ -212,7 +242,7 @@ stateDiagram-v2
 
 | 方法 | 路径 | 权限 | 说明 |
 | --- | --- | --- | --- |
-| POST | `/auth/register` | 公开 | 注册（只能注册成 CUSTOMER） |
+| POST | `/auth/register` | 公开 | 注册（默认 CUSTOMER；可在 body 里传 `"registerAs":"RIDER"` 注册成外卖员；商家/管理员只能由管理员分配） |
 | POST | `/auth/login` | 公开 | 登录，返回 token + role + permissions |
 | POST | `/auth/logout` | 登录 | 注销（当前 token 进黑名单，之后 401） |
 | GET | `/auth/current` | 登录 | 当前用户、角色、权限 |
@@ -224,11 +254,17 @@ stateDiagram-v2
 | POST | `/orders` | `order:create` | 下单（必须填写 `address` 配送地址；金额由后端按数据库价格计算；扣库存，不足返回 409） |
 | GET | `/orders/my?status=&keyword=&page=&size=` | `order:read:self` | 我的订单 |
 | GET | `/orders?status=&keyword=&page=&size=` | `order:read:all` | 全部订单 |
-| GET | `/orders/{id}` | 本人或 `order:read:all` | 订单详情（看别人的 → 403） |
+| GET | `/orders/{id}` | 本人 / 接单的外卖员或 `order:read:all` | 订单详情（看别人的 → 403） |
 | POST | `/orders/{id}/accept` | `order:accept` | 接单 |
 | POST | `/orders/{id}/complete` | `order:complete` | 确认送达 |
 | POST | `/orders/{id}/reject` | `order:reject` | 驳回，body `{"reason":"…"}` |
 | POST | `/orders/{id}/cancel` | `order:cancel` | 取消（只能取消自己的待接单） |
+| GET | `/orders/deliverable` | `order:read:deliver` | 外卖员工作台：`{ available: 可接的配送订单, mine: 我接的配送订单 }` |
+| POST | `/orders/{id}/grab` | `order:grab` | 外卖员接配送单（订单必须已接单且无人配送，否则 409） |
+| POST | `/orders/{id}/deliver` | `order:deliver` | 外卖员确认送达（只能确认自己接的单） |
+| GET | `/orders/{id}/messages` | `message:read` | 某笔订单的全部留言（打开即标记为已读） |
+| POST | `/orders/{id}/messages` | `message:send` | 在某笔订单下留言，body `{"content":"…"}`（1~500 字） |
+| GET | `/orders/messages/unread` | `message:read` | 未读留言数：`{ "订单id": 条数, … }` |
 | GET | `/users?keyword=&role=&page=&size=` | `user:read` | 用户分页 |
 | PUT | `/users/{id}/role` | `user:role` | 改角色，body `{"role":"MERCHANT"}` |
 | GET | `/users/roles` | `role:read` | 角色 × 权限矩阵（给前端/演示用） |
@@ -292,6 +328,12 @@ mysql -uroot -p --default-character-set=utf8mb4 springtest < backend/src/main/re
 > ```bash
 > mysql -uroot -p --default-character-set=utf8mb4 springtest < docs/sql/upgrade-to-delivery.sql
 > ```
+>
+> 合并「订单留言 + 外卖员」之后的版本（增加了留言表、外卖员角色和订单表的 `rider_id` 列），再执行一次（可重复执行）：
+>
+> ```bash
+> mysql -uroot -p --default-character-set=utf8mb4 springtest < docs/sql/upgrade-to-customer-service.sql
+> ```
 ```
 
 默认连接 `root / 123456`。如果本机 MySQL 密码不同，把 `backend/src/main/resources/application.properties` 里的数据库密码改成你的（或设置环境变量 `DB_PASSWORD`）。
@@ -305,7 +347,7 @@ cd backend
 mvn spring-boot:run        # 8080，前缀 /restCase2
 ```
 
-启动时会由 `DemoDataSeeder` 自动创建 `admin / merchant / customer` 三个演示账号（密码 `abc123`）。
+启动时会由 `DemoDataSeeder` 自动创建 `admin / merchant / customer / rider` 四个演示账号（密码 `abc123`）。
 
 ### 3. 前端
 
@@ -319,12 +361,12 @@ npm run dev                # http://localhost:3000，已代理 /restCase2 → 80
 
 ```bash
 cd backend
-mvn test                                  # 66 个用例
+mvn test                                  # 83 个用例
 mvn jacoco:report                         # 覆盖率报告
 start target/site/jacoco/index.html       # Windows 打开报告
 ```
 
-当前覆盖率（66 个用例）：**行覆盖 77.0%（919/1193）· 分支覆盖 52.3%（253/484）· Service 层行覆盖 64.3%**。
+当前覆盖率（83 个用例）：**行覆盖 79.8%（1096/1374）· 分支覆盖 56.5%（322/570）· Service 层行覆盖 71.7%（301/420）**。
 
 ![覆盖率报告](docs/screenshots/coverage.png)
 
@@ -340,13 +382,16 @@ start target/site/jacoco/index.html       # Windows 打开报告
 | 权限 | `curl -X POST …/dishes -H "Authorization: Bearer <顾客token>" -d '…'` | **403** |
 | 权限 | 顾客 B 查顾客 A 的订单 `GET /orders/{A的单号}` | **403**（改/看别人的数据被拦截） |
 | 权限 | 管理员在「用户管理」把某顾客改成商家 | 对方**不重新登录**，下一次请求即可接单 |
-| 业务 | 顾客下单 → 商家接单 → 确认送达 | 状态 PENDING → ACCEPTED → COMPLETED |
+| 业务 | 顾客下单 → 商家接单 → 外卖员 `rider` 登录，在「配送订单」接单 → 确认送达 | 状态 PENDING → ACCEPTED → COMPLETED；顾客「我的订单」里能看到外卖员 |
+| 客服 | 顾客在「我的订单」点「留言」提问 → 换 `merchant` 登录，「订单管理」的留言按钮出现未读角标 → 回复 | 顾客端顶部「我的订单」出现未读角标，打开后角标消失 |
+| 客服 | 外卖员接单后打开这笔订单的留言 | 自动出现一条系统通知「外卖员已接单」 |
+| 权限 | 两个外卖员对同一笔订单先后点「接单」 | 第二个得到 **409**（配送单不能被重复接走） |
 | 业务 | 商家驳回并填原因 | REJECTED，顾客端能看到驳回原因 |
 | 业务 | 顾客取消已接单的订单 | **409**（非法状态跳转被后端拒绝） |
 | 业务 | 下单时把数量改成 0 / 999 | **400**（非法输入被后端拒绝） |
 | 业务 | 下单时不填配送地址 | **400**（提示“请填写配送地址”） |
 | 业务 | 菜品列表翻页、搜索「红烧」 | 分页与搜索生效 |
-| 测试 | `mvn test` 现场跑 | 66 个用例全绿 |
+| 测试 | `mvn test` 现场跑 | 83 个用例全绿 |
 | 测试 | 打开 `target/site/jacoco/index.html` | 覆盖率报告 |
 | AI | 见下一节 | — |
 
@@ -360,6 +405,8 @@ start target/site/jacoco/index.html       # Windows 打开报告
 | 改角色即时生效 | `RoleChangeTest` |
 | 订单状态机与非法跳转 409 | `OrderFlowTest` |
 | 分页与搜索 | `PaginationSearchTest` |
+| 订单留言、未读数、越权看别人的留言 | `OrderMessageTest` |
+| 外卖员注册、接配送单、确认送达 | `RiderTest` |
 
 ## 十一、AI 使用说明
 
@@ -377,7 +424,7 @@ start target/site/jacoco/index.html       # Windows 打开报告
 ## 十二、已知限制 / 可以继续做的
 
 1. token 黑名单存在内存里，重启服务即清空（真实项目应放 Redis，并设置与 token 相同的过期时间）。
-2. 支付、骑手配送、配送费、消息通知属于加分项方向，当前版本未实现。
+2. 支付、配送费、按距离指派外卖员属于可以继续做的方向；订单留言用每 5 秒轮询刷新（没有用 WebSocket），页面不打开时不会推送通知。
 3. 前端未做移动端适配（当前按桌面/平板布局）。
 
 ### 库存规则
@@ -387,13 +434,21 @@ start target/site/jacoco/index.html       # Windows 打开报告
 - 扣库存用一条带条件的 `UPDATE`（`stock >= quantity`）完成，并发下单不会超卖。
 - 管理员可在「菜品管理」里修改库存；修改菜品时不传 `stock` 则保持原值。
 
+### 客服留言与外卖员规则
+
+- 只有这笔订单的当事人（下单的顾客、接了这单的外卖员）或商家 / 管理员才能看留言、发留言，其他人一律 **403**。
+- 留言 1~500 字；未读数只统计「别人发的、我还没看过」的留言；打开留言窗口即视为已读。
+- 外卖员只能接「商家已接单、且还没有外卖员」的订单；只能对自己接的订单确认送达。
+- 注册时可以选择成为外卖员；也可以由管理员在「用户管理」里把某个用户改成外卖员。
+
 ## 十三、功能清单（按角色）
 
 | 角色 | 已实现功能 | 主要接口 |
 | --- | --- | --- |
-| 游客 | 注册、登录 | `/auth/register`、`/auth/login` |
-| 顾客 CUSTOMER | 看菜单（分页/搜索/只看在售）、看库存（售罄的菜不能点）、填写配送地址下单、我的订单（状态筛选、分页）、取消待接单订单、查看公告 | `/dishes`、`/orders`、`/orders/my`、`/orders/{id}/cancel`、`/announcements` |
-| 商家 MERCHANT | 全部订单（状态/关键字筛选）、接单、确认送达、驳回（必填原因）、查看公告 | `/orders`、`/orders/{id}/accept|complete|reject` |
+| 游客 | 注册（可选「顾客」或「外卖员」身份）、登录 | `/auth/register`、`/auth/login` |
+| 顾客 CUSTOMER | 看菜单（分页/搜索/只看在售）、看库存（售罄的菜不能点）、填写配送地址下单、我的订单（状态筛选、分页）、取消待接单订单、查看公告、查看外卖员、在订单下留言与查看未读 | `/dishes`、`/orders`、`/orders/my`、`/orders/{id}/cancel`、`/orders/{id}/messages`、`/announcements` |
+| 商家 MERCHANT | 全部订单（状态/关键字筛选）、接单、确认送达、驳回（必填原因）、查看外卖员、在订单下留言与查看未读、查看公告 | `/orders`、`/orders/{id}/accept|complete|reject`、`/orders/{id}/messages` |
+| 外卖员 RIDER | 配送工作台（可接的配送订单 / 我的配送，每 5 秒刷新）、接配送单、确认送达、在订单下留言 | `/orders/deliverable`、`/orders/{id}/grab|deliver`、`/orders/{id}/messages` |
 | 管理员 ADMIN | 上述全部 + 菜品增删改、上下架与库存、用户管理（增删改、禁用、分配多角色）、角色管理（增删改、分配权限）、公告发布/隐藏/删除、接口文档 | `/dishes`、`/users`、`/roles`、`/announcements`、`/swagger-ui/**` |
 | 所有人 | 退出登录（旧 token 立即失效）、当前用户与权限、健康检查 | `/auth/logout`、`/auth/current`、`/health` |
 

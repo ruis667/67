@@ -83,6 +83,7 @@ public class AuthController {
         Map<String, Object> body = new HashMap<>();
         body.put("success", true);
         body.put("message", "登录成功");
+        body.put("id", user.getId());
         body.put("username", username);
         body.put("nickname", user.getNickname());
         body.put("roles", user.getRoles());
@@ -123,6 +124,7 @@ public class AuthController {
 
         Map<String, Object> body = new HashMap<>();
         body.put("success", true);
+        body.put("id", user.getId());
         body.put("username", user.getUsername());
         body.put("nickname", user.getNickname());
         body.put("roles", user.getRoles());

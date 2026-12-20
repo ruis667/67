@@ -19,6 +19,8 @@ public class UserService {
 
     /** 注册后的默认角色（最低权限） */
     public static final String DEFAULT_ROLE = "CUSTOMER";
+    /** 注册时可自选的另一个角色：外卖员 */
+    public static final String RIDER_ROLE = "RIDER";
 
     @Autowired
     private UserDao userDao;
@@ -61,6 +63,14 @@ public class UserService {
     public boolean register(User user) {
         checkUsername(user.getUsername());
         checkPassword(user.getPassword());
+        // 注册只能选「顾客」或「外卖员」；想当商家/管理员必须由管理员在后台分配
+        String role = DEFAULT_ROLE;
+        if (user.getRegisterAs() != null && !user.getRegisterAs().isBlank()) {
+            if (!RIDER_ROLE.equalsIgnoreCase(user.getRegisterAs().trim())) {
+                throw ApiException.badRequest("注册只能选择「顾客」或「外卖员」");
+            }
+            role = RIDER_ROLE;
+        }
         if (userDao.findByUsername(user.getUsername()) != null) {
             return false;
         }
@@ -69,8 +79,8 @@ public class UserService {
         }
         user.setPassword(passwordEncoder.encode(user.getPassword()));
         userDao.save(user);
-        // 新用户一律最低权限角色，不能让注册接口自己指定
-        assignRoles(user.getId(), List.of(DEFAULT_ROLE));
+        // 新用户只能是顾客或外卖员，不能让注册接口自己指定成管理员
+        assignRoles(user.getId(), List.of(role));
         return true;
     }
 

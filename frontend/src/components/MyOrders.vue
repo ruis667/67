@@ -25,6 +25,7 @@
               </el-table-column>
             </el-table>
             <div class="detail-line" v-if="row.address">配送地址：{{ row.address }}</div>
+            <div class="detail-line" v-if="row.riderName">外卖员：{{ row.riderName }} <span class="muted">（可在「留言」里联系对方）</span></div>
             <div class="detail-line" v-if="row.remark">备注：{{ row.remark }}</div>
             <div class="detail-line reject" v-if="row.rejectReason">驳回原因：{{ row.rejectReason }}</div>
           </div>

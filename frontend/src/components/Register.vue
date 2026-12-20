@@ -2,9 +2,15 @@
   <div class="auth-page">
     <div class="auth-card anim-fade-up">
       <h2 class="auth-title">注册</h2>
-      <p class="auth-sub">新用户默认是「顾客」角色，管理员可在后台调整</p>
+      <p class="auth-sub">注册后可以点单；外卖员请选择「外卖员」身份</p>
 
       <el-form ref="formRef" :model="form" :rules="rules" label-width="0">
+        <el-form-item prop="registerAs" class="role-item">
+          <el-radio-group v-model="form.registerAs">
+            <el-radio-button value="CUSTOMER">我要点单（顾客）</el-radio-button>
+            <el-radio-button value="RIDER">我是外卖员</el-radio-button>
+          </el-radio-group>
+        </el-form-item>
         <el-form-item prop="username">
           <el-input v-model="form.username" placeholder="用户名（3~20 个字符）" size="large" />
         </el-form-item>
@@ -39,7 +45,7 @@ const emit = defineEmits(['registered', 'to-login'])
 
 const formRef = ref(null)
 const loading = ref(false)
-const form = reactive({ username: '', nickname: '', password: '', confirm: '' })
+const form = reactive({ username: '', nickname: '', password: '', confirm: '', registerAs: 'CUSTOMER' })
 
 const validateConfirm = (rule, value, callback) => {
   if (value !== form.password) callback(new Error('两次输入的密码不一致'))
@@ -70,7 +76,7 @@ const submit = async () => {
   }
   loading.value = true
   try {
-    await register(form.username, form.password, form.nickname)
+    await register(form.username, form.password, form.nickname, form.registerAs)
     ElMessage.success('注册成功，请登录')
     emit('registered', form.username)
   } catch (error) {
@@ -103,10 +109,16 @@ const submit = async () => {
   color: #303133;
 }
 .auth-sub {
-  margin: 6px 0 22px;
+  margin: 6px 0 18px;
   text-align: center;
   color: #909399;
   font-size: 13px;
+}
+.role-item {
+  margin-bottom: 18px;
+}
+.role-item :deep(.el-form-item__content) {
+  justify-content: center;
 }
 .auth-btn {
   width: 100%;
