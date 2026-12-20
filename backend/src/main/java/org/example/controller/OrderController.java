@@ -57,8 +57,13 @@ public class OrderController {
         return orderService.pageAll(status, keyword, page, size).map(OrderVO::from);
     }
 
-    /** 订单详情：本人或商家/管理员才能看，别人看 → 403 */
+    /**
+     * 订单详情。两层校验：
+     *   1. 方法级权限：必须拥有任一「查看订单」权限（顾客看自己的 / 商家管理员看全部 / 外卖员看配送中的）；
+     *   2. 归属校验（Service）：不是自己的订单 → 403。
+     */
     @GetMapping("/{id}")
+    @PreAuthorize("hasAnyAuthority('order:read:self','order:read:all','order:read:deliver')")
     public OrderVO detail(@PathVariable int id) {
         return OrderVO.from(orderService.get(id, currentUser.id(), currentUser.has("order:read:all")));
     }
